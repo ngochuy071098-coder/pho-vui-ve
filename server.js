@@ -106,6 +106,80 @@ const OUTFITS = {
   ]
 };
 
+// 6 công pháp tấn công + 1 công pháp phòng ngự
+const TECHNIQUES = [
+  {
+    id: 'bat_cuc_bang',
+    name: 'Bát cực Băng',
+    type: 'ATTACK',
+    minLevel: 1,
+    mpCost: 20,
+    damage: 45,
+    dropChance: 4.5,
+    bannerText: '❄️ BÁT CỰC BĂNG — VẠN LÝ HÀN SƯƠNG PHONG THIÊN! ❄️'
+  },
+  {
+    id: 'binh_dia_chuong',
+    name: 'Bình địa chưởng',
+    type: 'ATTACK',
+    minLevel: 3,
+    mpCost: 45,
+    damage: 110,
+    dropChance: 3.0,
+    bannerText: '🌋 BÌNH ĐỊA CHƯỞNG — CHẤN PHÁ ĐẠI ĐỊA! 🌋'
+  },
+  {
+    id: 'tu_la_than_tram',
+    name: 'Tu la thần trảm',
+    type: 'ATTACK',
+    minLevel: 5,
+    mpCost: 80,
+    damage: 210,
+    dropChance: 2.0,
+    bannerText: '⚔️ TU LA THẦN TRẢM — MỘT ĐAO PHÂN SINH TỬ! ⚔️'
+  },
+  {
+    id: 'nhu_lai_than_chuong',
+    name: 'Như lai thần chưởng',
+    type: 'ATTACK',
+    minLevel: 7,
+    mpCost: 130,
+    damage: 360,
+    dropChance: 1.3,
+    bannerText: '🪷 NHƯ LAI THẦN CHƯỞNG — PHẬT QUANG PHỔ CHIẾU! 🪷'
+  },
+  {
+    id: 'tich_diet_kiem_quyet',
+    name: 'Tịch diệt kiếm quyết',
+    type: 'ATTACK',
+    minLevel: 10,
+    mpCost: 200,
+    damage: 620,
+    dropChance: 0.8,
+    bannerText: '⚡ TỊCH DIỆT KIẾM QUYẾT — VẠN KIẾM QUY TỊCH DIỆT! ⚡'
+  },
+  {
+    id: 'thien_dao_than_chi',
+    name: 'Thiên đạo thần chỉ',
+    type: 'ATTACK',
+    minLevel: 13,
+    mpCost: 300,
+    damage: 1050,
+    dropChance: 0.4,
+    bannerText: '🌌 THIÊN ĐẠO THẦN CHỈ — MỘT CHỈ HÁO THIÊN ĐẠO! 🌌'
+  },
+  {
+    id: 'tu_la_kim_than',
+    name: 'Tu la kim thân',
+    type: 'DEFENSE',
+    minLevel: 2,
+    mpToggleCost: 35,
+    damage: 0,
+    dropChance: 2.5,
+    bannerText: '🛡️ TU LA KIM THÂN — KIM CƯƠNG BẤT HOẠI! 🛡️'
+  }
+];
+
 const FISH_30 = [
   { id: 1, name: 'Cá Suối Thanh Thủy', price: 100, chance: 50.0, exp: 12, icon: '🐟', tier: 'common' },
   { id: 2, name: 'Cá Cơm Linh Vụ', price: 120, chance: 14.0, exp: 14, icon: '🐠', tier: 'common' },
@@ -147,27 +221,61 @@ const FISH_30 = [
   }
 ];
 
+let adminId = null;
 const players = {};
 const pendingCatches = {};
 let worldLogs = [];
+let skillEffectBanner = null; // { id, casterName, text, createdAt }
 
 function pushLog(text) {
   worldLogs.unshift({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), text });
-  if (worldLogs.length > 10) worldLogs.pop();
+  if (worldLogs.length > 12) worldLogs.pop();
+}
+
+function triggerSkillBanner(casterName, text) {
+  skillEffectBanner = {
+    id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    casterName,
+    text,
+    createdAt: Date.now()
+  };
+}
+
+function getRealmIndexByExp(exp) {
+  let idx = 0;
+  for (let i = 0; i < REALMS.length; i++) {
+    if (exp >= REALMS[i].expReq) idx = i;
+  }
+  return idx;
 }
 
 function getRealmByExp(exp) {
-  let current = REALMS[0];
-  for (const r of REALMS) {
-    if (exp >= r.expReq) current = r;
-  }
-  return current;
+  return REALMS[getRealmIndexByExp(exp)];
+}
+
+function getMaxHp(level) {
+  return 200 + (level - 1) * 120;
+}
+
+function getMaxMp(level) {
+  return 100 + (level - 1) * 65;
+}
+
+function syncVitals(p) {
+  const level = getRealmIndexByExp(p.exp || 0) + 1;
+  const maxHp = getMaxHp(level);
+  const maxMp = getMaxMp(level);
+  if (typeof p.hp !== 'number') p.hp = maxHp;
+  if (typeof p.mp !== 'number') p.mp = maxMp;
+  p.hp = Math.max(0, Math.min(maxHp, p.hp));
+  p.mp = Math.max(0, Math.min(maxMp, p.mp));
+  return { level, maxHp, maxMp };
 }
 
 function getPlayerPower(p) {
-  const realm = getRealmByExp(p.exp || 0);
+  const level = getRealmIndexByExp(p.exp || 0) + 1;
   const rodIdx = RODS.findIndex(r => r.id === p.rodId);
-  return realm.power * 10 + (rodIdx >= 0 ? rodIdx * 3 : 0);
+  return level * 10 + (rodIdx >= 0 ? rodIdx * 3 : 0);
 }
 
 function getRodById(id) {
@@ -176,6 +284,10 @@ function getRodById(id) {
 
 function getDojoBySpot(spot) {
   return DOJO_SPOTS.find(d => d.id === spot) || DOJO_SPOTS[0];
+}
+
+function getTechById(id) {
+  return TECHNIQUES.find(t => t.id === id);
 }
 
 function rollFishForPlayer(p) {
@@ -200,19 +312,58 @@ function rollFishForPlayer(p) {
   return FISH_30[0];
 }
 
+function maybeRollTechniqueDrop(p) {
+  const rod = getRodById(p.rodId);
+  const dojo = getDojoBySpot(p.dojoSpot);
+  const luckScale = 1 + rod.rateBonus * 2 + dojo.rateBonus * 3;
+
+  const candidates = TECHNIQUES.filter(t => Math.random() * 100 <= t.dropChance * luckScale);
+  if (candidates.length === 0) return null;
+
+  const picked = candidates[Math.floor(Math.random() * candidates.length)];
+  if (!p.learnedTechs.includes(picked.id)) {
+    p.learnedTechs.push(picked.id);
+    return picked;
+  }
+  return null;
+}
+
 function awardFishToPlayer(p, fish) {
   p.coins += fish.price;
   p.exp += fish.exp;
   p.fishCount = (p.fishCount || 0) + 1;
   p.lastCatch = fish;
   p.lastActionAt = Date.now();
+  const vitals = syncVitals(p);
+  p.hp = vitals.maxHp;
+  p.mp = Math.min(vitals.maxMp, p.mp + 15);
   const newRealm = getRealmByExp(p.exp);
   p.realmName = newRealm.name;
+}
+
+function damagePlayer(target, amount, attackerName) {
+  syncVitals(target);
+  if (target.tuLaKimThanActive) {
+    pushLog(`🛡️ ${target.name} đang bật **Tu la kim thân**, hóa giải mọi đòn tấn công từ ${attackerName}!`);
+    return 0;
+  }
+  const actualDmg = Math.max(1, Math.floor(amount));
+  target.hp = Math.max(0, target.hp - actualDmg);
+  if (target.hp === 0) {
+    target.hp = Math.max(30, Math.floor(getMaxHp(getRealmIndexByExp(target.exp) + 1) * 0.25));
+    pushLog(`💫 ${target.name} bị ${attackerName} đánh trọng thương (-${actualDmg} HP), điều tức hồi lại ${target.hp} HP!`);
+  }
+  return actualDmg;
 }
 
 setInterval(() => {
   const now = Date.now();
   let changed = false;
+
+  if (skillEffectBanner && now - skillEffectBanner.createdAt > 4200) {
+    skillEffectBanner = null;
+    changed = true;
+  }
 
   for (const [catchId, item] of Object.entries(pendingCatches)) {
     if (item.stolen) {
@@ -224,7 +375,7 @@ setInterval(() => {
       const owner = players[item.ownerId];
       if (owner) {
         awardFishToPlayer(owner, item.fish);
-        pushLog(`🧺 ${owner.name} (${owner.realmName}) đã bỏ giỏ an toàn ${item.fish.icon} ${item.fish.name} (+${item.fish.price.toLocaleString('vi-VN')} xu, +${item.fish.exp} linh khí).`);
+        pushLog(`🧺 ${owner.name} (${owner.realmName}) bỏ giỏ thành công ${item.fish.icon} ${item.fish.name} (+${item.fish.price.toLocaleString('vi-VN')} xu, +${item.fish.exp} linh khí).`);
       }
       delete pendingCatches[catchId];
       changed = true;
@@ -247,27 +398,32 @@ function getPublicState() {
 
   const enrichedPlayers = {};
   for (const [id, p] of Object.entries(players)) {
+    const vitals = syncVitals(p);
     const realm = getRealmByExp(p.exp || 0);
-    const activeCatch = activeCatches.find(c => c.ownerId === id);
     enrichedPlayers[id] = {
       ...p,
+      isAdmin: id === adminId,
+      level: vitals.level,
+      maxHp: vitals.maxHp,
+      maxMp: vitals.maxMp,
       realmName: realm.name,
       realmPower: realm.power,
-      powerScore: getPlayerPower(p),
-      isFishingAirborne: Boolean(activeCatch),
-      airborneFish: activeCatch ? activeCatch.fish : null
+      powerScore: getPlayerPower(p)
     };
   }
 
   return {
+    adminId,
     players: enrichedPlayers,
     activeCatches,
+    skillEffectBanner,
     worldLogs,
     catalog: {
       realms: REALMS,
       rods: RODS,
       dojos: DOJO_SPOTS,
       outfits: OUTFITS,
+      techniques: TECHNIQUES,
       fishList: FISH_30
     }
   };
@@ -286,6 +442,10 @@ io.on('connection', (socket) => {
     const validOutfits = OUTFITS[cleanGender];
     const cleanOutfit = validOutfits.some(o => o.id === outfitId) ? outfitId : validOutfits[0].id;
 
+    if (!adminId) {
+      adminId = socket.id;
+    }
+
     const occupiedSpots = new Set(Object.values(players).map(p => p.dojoSpot));
     let freeSpot = 0;
     for (const d of DOJO_SPOTS) {
@@ -303,6 +463,10 @@ io.on('connection', (socket) => {
       hairColor: hairColor || '#1e293b',
       coins: 500,
       exp: 0,
+      hp: getMaxHp(1),
+      mp: getMaxMp(1),
+      tuLaKimThanActive: false,
+      learnedTechs: ['bat_cuc_bang'],
       realmName: REALMS[0].name,
       rodId: 'thanh_truc',
       ownedRods: ['thanh_truc'],
@@ -317,9 +481,141 @@ io.on('connection', (socket) => {
     broadcastState();
   });
 
-  socket.on('updateAvatar', ({ gender, outfitId, hairColor }) => {
+  socket.on('claimAdmin', () => {
+    if (!players[socket.id]) return;
+    if (!adminId || adminId === socket.id) {
+      adminId = socket.id;
+      pushLog(`👑 ${players[socket.id].name} đã nắm giữ quyền Admin Tiên Hồ.`);
+      broadcastState();
+    }
+  });
+
+  // Tính năng Admin: Tiên đạo ban phước, nhận 500 linh khí
+  socket.on('adminBlessExp', (targetId) => {
+    if (socket.id !== adminId) return;
+    const target = players[targetId];
+    if (!target) return;
+
+    target.exp = (target.exp || 0) + 500;
+    const vitals = syncVitals(target);
+    target.hp = vitals.maxHp;
+    target.mp = vitals.maxMp;
+    target.realmName = getRealmByExp(target.exp).name;
+
+    triggerSkillBanner('Tiên Đạo', `✨ TIÊN ĐẠO BAN PHƯỚC — ${target.name.toUpperCase()} NHẬN 500 LINH KHÍ! ✨`);
+    pushLog(`✨ Tiên đạo ban phước cho ${target.name}, nhận +500 linh khí (Cảnh giới hiện tại: ${target.realmName})!`);
+    broadcastState();
+  });
+
+  // Hồi phục linh lực bằng cách tiêu hao linh khí (EXP)
+  socket.on('recoverMpWithExp', () => {
     const p = players[socket.id];
     if (!p) return;
+    const vitals = syncVitals(p);
+    const missingMp = vitals.maxMp - p.mp;
+    if (missingMp <= 0) return;
+
+    const expCost = 40;
+    if ((p.exp || 0) < expCost) {
+      pushLog(`⚠️ ${p.name} không đủ linh khí (cần ${expCost} linh khí để hồi linh lực).`);
+      broadcastState();
+      return;
+    }
+
+    p.exp -= expCost;
+    const restoreAmount = Math.min(missingMp, 60);
+    p.mp = Math.min(vitals.maxMp, p.mp + restoreAmount);
+    p.realmName = getRealmByExp(p.exp).name;
+    pushLog(`🔋 ${p.name} tiêu hao ${expCost} linh khí hồi phục +${restoreAmount} linh lực (MP: ${p.mp}/${vitals.maxMp}).`);
+    broadcastState();
+  });
+
+  // Bật / tắt công pháp phòng ngự Tu la kim thân (tiêu hao linh lực khi bật/tắt)
+  socket.on('toggleTuLaKimThan', () => {
+    const p = players[socket.id];
+    if (!p) return;
+    const vitals = syncVitals(p);
+    const tech = getTechById('tu_la_kim_than');
+    if (!tech) return;
+
+    if (!p.learnedTechs.includes('tu_la_kim_than')) {
+      pushLog(`🔒 ${p.name} chưa sở hữu công pháp Tu la kim thân.`);
+      broadcastState();
+      return;
+    }
+
+    if (vitals.level < tech.minLevel) {
+      pushLog(`⛔ ${p.name} cần đạt cấp ${tech.minLevel} mới vận được Tu la kim thân!`);
+      broadcastState();
+      return;
+    }
+
+    const cost = tech.mpToggleCost || 35;
+    if (p.mp < cost) {
+      pushLog(`⚡ ${p.name} không đủ linh lực (cần ${cost} MP) để bật/tắt Tu la kim thân!`);
+      broadcastState();
+      return;
+    }
+
+    p.mp -= cost;
+    p.tuLaKimThanActive = !p.tuLaKimThanActive;
+
+    if (p.tuLaKimThanActive) {
+      triggerSkillBanner(p.name, `🛡️ ${p.name.toUpperCase()} BẬT TU LA KIM THÂN — CHỐNG MỌI ĐÒN TẤN CÔNG! 🛡️`);
+      pushLog(`🛡️ ${p.name} tiêu hao ${cost} MP bật **Tu la kim thân** (chống mọi đòn tấn công)!`);
+    } else {
+      pushLog(`💨 ${p.name} tiêu hao ${cost} MP thu hồi **Tu la kim thân**.`);
+    }
+
+    broadcastState();
+  });
+
+  // Tung 1 trong 6 công pháp tấn công (yêu cầu đã học công pháp, đạt cấp độ & đủ linh lực)
+  socket.on('castAttackTechnique', ({ techId, targetId }) => {
+    const caster = players[socket.id];
+    if (!caster) return;
+    const vitals = syncVitals(caster);
+    const tech = getTechById(techId);
+    if (!tech || tech.type !== 'ATTACK') return;
+
+    if (!caster.learnedTechs.includes(tech.id)) {
+      pushLog(`📜 ${caster.name} chưa câu được / chưa học công pháp ${tech.name}.`);
+      broadcastState();
+      return;
+    }
+
+    if (vitals.level < tech.minLevel) {
+      pushLog(`⛔ ${caster.name} cấp ${vitals.level} chưa đạt cấp ${tech.minLevel} để tung ${tech.name}!`);
+      broadcastState();
+      return;
+    }
+
+    if (caster.mp < tech.mpCost) {
+      pushLog(`⚡ ${caster.name} không đủ linh lực (cần ${tech.mpCost} MP) để tung ${tech.name}!`);
+      broadcastState();
+      return;
+    }
+
+    caster.mp -= tech.mpCost;
+    triggerSkillBanner(caster.name, `${tech.bannerText} (${caster.name})`);
+
+    const target = players[targetId];
+    if (target && target.id !== caster.id) {
+      const dealt = damagePlayer(target, tech.damage, caster.name);
+      pushLog(`💥 ${caster.name} tung **${tech.name}** (-${tech.mpCost} MP) đánh vào ${target.name} gây ${dealt} sát thương!`);
+    } else {
+      pushLog(`💥 ${caster.name} vận công tung **${tech.name}** (-${tech.mpCost} MP, uy lực ${tech.damage}) chấn động tiên hồ!`);
+    }
+
+    broadcastState();
+  });
+
+  socket.on('updateAvatar', ({ name, gender, outfitId, hairColor }) => {
+    const p = players[socket.id];
+    if (!p) return;
+    if (name && name.trim()) {
+      p.name = name.trim().slice(0, 14);
+    }
     const cleanGender = gender === 'female' ? 'female' : 'male';
     const validOutfits = OUTFITS[cleanGender];
     p.gender = cleanGender;
@@ -368,12 +664,13 @@ io.on('connection', (socket) => {
         broadcastState();
         return;
       }
+      damagePlayer(currentHolder, 35, p.name);
       const occupied = new Set(Object.values(players).map(pl => pl.dojoSpot));
       const altSpot = DOJO_SPOTS.find(d => d.id !== dojo.id && !occupied.has(d.id))?.id ?? 0;
       currentHolder.dojoSpot = altSpot;
       p.dojoSpot = dojo.id;
       p.lastActionAt = Date.now();
-      pushLog(`💥 ${p.name} lấy tu vi áp đảo đẩy ${currentHolder.name} giành lấy ${dojo.name} (+${Math.round(dojo.rateBonus * 100)}% tỉ lệ)!`);
+      pushLog(`💥 ${p.name} đẩy ${currentHolder.name} giành lấy ${dojo.name} (+${Math.round(dojo.rateBonus * 100)}% tỉ lệ)!`);
     } else {
       p.dojoSpot = dojo.id;
       p.lastActionAt = Date.now();
@@ -390,6 +687,7 @@ io.on('connection', (socket) => {
     if (alreadyFishing) return;
 
     const fish = rollFishForPlayer(p);
+    const droppedTech = maybeRollTechniqueDrop(p);
     const catchId = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
     const now = Date.now();
     p.lastActionAt = now;
@@ -400,12 +698,18 @@ io.on('connection', (socket) => {
       ownerName: p.name,
       ownerPower: getPlayerPower(p),
       fish,
+      droppedTech,
       createdAt: now,
       expiresAt: now + 5000,
       stolen: false
     };
 
-    pushLog(`🎣 ${p.name} kéo lên ${fish.icon} ${fish.name} bay lên không trung — 5 giây trước khi bỏ giỏ!`);
+    if (droppedTech) {
+      triggerSkillBanner(p.name, `📜 CƠ DUYÊN CÂU ĐƯỢC CÔNG PHÁP: ${droppedTech.name.toUpperCase()} (YÊU CẦU CẤP ${droppedTech.minLevel})! 📜`);
+      pushLog(`📜 ${p.name} câu lên ${fish.icon} ${fish.name} kèm bí kíp công pháp **${droppedTech.name}** (Cấp ${droppedTech.minLevel})!`);
+    } else {
+      pushLog(`🎣 ${p.name} kéo lên ${fish.icon} ${fish.name} bay lên không trung — 5 giây trước khi bỏ giỏ!`);
+    }
     broadcastState();
   });
 
@@ -416,22 +720,38 @@ io.on('connection', (socket) => {
     if (targetCatch.ownerId === thief.id) return;
     if (Date.now() > targetCatch.expiresAt) return;
 
+    const owner = players[targetCatch.ownerId];
+    if (owner && owner.tuLaKimThanActive) {
+      pushLog(`🛡️ ${owner.name} đang bật **Tu la kim thân**, ${thief.name} không thể cướp cá!`);
+      broadcastState();
+      return;
+    }
+
     const thiefPower = getPlayerPower(thief);
     if (thiefPower < targetCatch.ownerPower) {
-      pushLog(`🛡️ ${thief.name} định cướp cá của ${targetCatch.ownerName} nhưng tu vi yếu hơn nên bị phản chấn!`);
+      damagePlayer(thief, 25, targetCatch.ownerName);
+      pushLog(`🛡️ ${thief.name} cướp cá của ${targetCatch.ownerName} thất bại do tu vi yếu hơn!`);
       broadcastState();
       return;
     }
 
     targetCatch.stolen = true;
     delete pendingCatches[catchId];
+    if (owner) {
+      damagePlayer(owner, 20, thief.name);
+    }
     awardFishToPlayer(thief, targetCatch.fish);
-    pushLog(`⚔️ "${targetCatch.ownerName} đạo hữu, vật này có cơ duyên với ta!" — ${thief.name} cướp thành công ${targetCatch.fish.icon} ${targetCatch.fish.name} (+${targetCatch.fish.price.toLocaleString('vi-VN')} xu, +${targetCatch.fish.exp} linh khí)!`);
+    triggerSkillBanner(thief.name, `⚔️ "${targetCatch.ownerName} ĐẠO HỮU, VẬT NÀY CÓ CƠ DUYÊN VỚI TA!" ⚔️`);
+    pushLog(`⚔️ ${thief.name} cướp thành công ${targetCatch.fish.icon} ${targetCatch.fish.name} từ ${targetCatch.ownerName}!`);
     broadcastState();
   });
 
   socket.on('disconnect', () => {
     delete players[socket.id];
+    if (adminId === socket.id) {
+      const remaining = Object.keys(players);
+      adminId = remaining.length > 0 ? remaining[0] : null;
+    }
     for (const [cid, c] of Object.entries(pendingCatches)) {
       if (c.ownerId === socket.id) delete pendingCatches[cid];
     }
