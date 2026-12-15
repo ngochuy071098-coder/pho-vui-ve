@@ -9,7 +9,6 @@ const io = new Server(server);
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-// 8 PHẨM CẤP & 40 CÔNG PHÁP
 const TIER_NAMES = [
   'Phàm cấp', 'Hoàng cấp', 'Huyền cấp', 'Địa cấp',
   'Thiên cấp', 'Thánh cấp', 'Tiên cấp', 'Thần cấp'
@@ -48,7 +47,6 @@ const TECHNIQUES = RAW_TECHNIQUES.map((name, idx) => {
   };
 });
 
-// 8 PHẨM CẤP & 40 PHÁP BẢO
 const RAW_ARTIFACTS = [
   // I. Phàm khí (1-5)
   ['Thanh Phong Kiếm', 'Kiếm sắt thông thường, sắc bén hơn phàm binh.'],
@@ -116,7 +114,6 @@ const ARTIFACTS = RAW_ARTIFACTS.map(([name, desc], idx) => {
   };
 });
 
-// 6 NGỌN NÚI ĐỘNG PHỦ (6 MÂY TRÊN ĐỈNH NÚI)
 const MOUNTAINS = [
   { id: 0, name: 'Phàm Phẩm Linh Đài', color: '#22c55e', mult: 1.1 },
   { id: 1, name: 'Hoàng Phẩm Linh Đài', color: '#38bdf8', mult: 1.25 },
@@ -126,7 +123,6 @@ const MOUNTAINS = [
   { id: 5, name: 'Thánh Phẩm Linh Đài', color: '#facc15', mult: 2.5 }
 ];
 
-// SHOP CUỐC ĐÀO BẢO
 const PICKAXES = [
   { id: 'pick_1', name: 'Cuốc Sắt Phàm Trần', price: 0, luckBonus: 0, color: '#94a3b8', desc: 'Đào bảo cơ bản' },
   { id: 'pick_2', name: 'Huyền Thiết Linh Xẻng', price: 600, luckBonus: 6, color: '#38bdf8', desc: '+6 bậc phẩm cấp tối đa' },
@@ -135,7 +131,6 @@ const PICKAXES = [
   { id: 'pick_5', name: 'Hỗn Độn Khai Thiên Phủ Cuốc', price: 45000, luckBonus: 35, color: '#f43f5e', desc: 'Có thể đào ra Tiên Khí & Thần Khí!' }
 ];
 
-// GÓI TRANG PHỤC (DỰA THEO ẢNH BẠN GỬI)
 const OUTFITS = [
   { id: 'o1', name: 'Thanh Vân Đệ Tử Bào', price: 0, color: '#0f766e', trim: '#99f6e4', aura: false, desc: 'Đạo bào thanh nhã nhập môn' },
   { id: 'o2', name: 'Bạch Y Kiếm Khách Thường', price: 500, color: '#f8fafc', trim: '#ef4444', aura: false, desc: 'Bạch y tiêu sái lưng đeo kiếm' },
@@ -163,7 +158,7 @@ const REALMS = Array.from({ length: 16 }, (_, i) => {
 });
 
 const players = {};
-const activeDrops = []; // Vật phẩm vừa đào lên đang lơ lửng 8s (có thể bị đoạt bảo)
+const activeDrops = [];
 const worldLogs = [];
 let skillEffectBanner = null;
 
@@ -183,7 +178,7 @@ function triggerBanner(text) {
 
 function recalcPlayerStats(p) {
   let power = 20 + p.level * 50;
-  let expRate = 4; // Linh khí cơ bản mỗi giây dưới gốc cây
+  let expRate = 4;
 
   p.equippedTechs.forEach(tid => {
     const t = TECHNIQUES.find(x => x.id === tid);
@@ -214,11 +209,9 @@ function recalcPlayerStats(p) {
   p.readyToAscend = Boolean(nextRealm && p.exp >= nextRealm.expReq && !p.isDead);
 }
 
-// Vòng lặp mỗi giây: Tu luyện dưới gốc cây tự tăng linh khí + đếm ngược đoạt bảo + độ kiếp
 setInterval(() => {
   const now = Date.now();
 
-  // Tự động cộng linh khí khi ngồi tu luyện dưới gốc cây
   for (const p of Object.values(players)) {
     if (p.isDead || p.isAscensionTribulation) continue;
     recalcPlayerStats(p);
@@ -227,7 +220,6 @@ setInterval(() => {
     recalcPlayerStats(p);
   }
 
-  // Kiểm tra vật phẩm đào bảo hết 8 giây -> tự thu vào túi chủ nhân
   for (let i = activeDrops.length - 1; i >= 0; i--) {
     const d = activeDrops[i];
     d.secondsLeft = Math.max(0, Math.ceil((d.expiresAt - now) / 1000));
@@ -270,7 +262,6 @@ io.on('connection', (socket) => {
     const cleanName = String(name || 'Đạo Hữu').trim().slice(0, 22) || 'Đạo Hữu';
     const isAdmin = /admin|tông chủ/i.test(cleanName);
 
-    // Tìm ngọn núi trống trong 6 ngọn núi
     const usedMountains = new Set(Object.values(players).map(p => p.mountainId));
     let freeMnt = 0;
     for (let i = 0; i < 6; i++) {
@@ -294,9 +285,9 @@ io.on('connection', (socket) => {
       mp: 100,
       maxMp: 100,
       ownedTechs: ['tech_1'],
-      equippedTechs: ['tech_1', null], // 2 ô công pháp
+      equippedTechs: ['tech_1', null],
       ownedArtifacts: ['art_1'],
-      equippedArtifacts: ['art_1', null], // 2 ô pháp bảo
+      equippedArtifacts: ['art_1', null],
       isDead: false,
       isAscensionTribulation: false
     };
@@ -307,14 +298,12 @@ io.on('connection', (socket) => {
     io.emit('stateUpdate', getPublicState());
   });
 
-  // ĐÀO BẢO
   socket.on('digTreasure', () => {
     const p = players[socket.id];
     if (!p || p.isDead || p.isAscensionTribulation) return;
     if (activeDrops.some(d => d.ownerId === p.id)) return;
 
     const pick = PICKAXES.find(x => x.id === p.pickaxeId) || PICKAXES[0];
-    // 30% đào trúng linh thạch, 70% đào trúng công pháp hoặc pháp bảo
     if (Math.random() < 0.30) {
       const gainCoins = Math.round((80 + Math.random() * 140) * (1 + pick.luckBonus * 0.15));
       p.coins += gainCoins;
@@ -342,7 +331,6 @@ io.on('connection', (socket) => {
     io.emit('stateUpdate', getPublicState());
   });
 
-  // ĐOẠT BẢO (PK CƯỚP ĐỒ ĐÀO ĐƯỢC)
   socket.on('stealDrop', (dropId) => {
     const thief = players[socket.id];
     if (!thief || thief.isDead) return;
@@ -365,7 +353,6 @@ io.on('connection', (socket) => {
     io.emit('stateUpdate', getPublicState());
   });
 
-  // TRANG BỊ VÀO 2 Ô CÔNG PHÁP HOẶC 2 Ô PHÁP BẢO
   socket.on('equipSlot', ({ type, slotIdx, itemId }) => {
     const p = players[socket.id];
     if (!p || (slotIdx !== 0 && slotIdx !== 1)) return;
@@ -380,7 +367,6 @@ io.on('connection', (socket) => {
     io.emit('stateUpdate', getPublicState());
   });
 
-  // CHIẾM 1 TRONG 6 NGỌN NÚI ĐỘNG PHỦ
   socket.on('claimMountain', (mntId) => {
     const p = players[socket.id];
     if (!p || p.isDead || mntId < 0 || mntId > 5) return;
@@ -397,7 +383,6 @@ io.on('connection', (socket) => {
     io.emit('stateUpdate', getPublicState());
   });
 
-  // PK DÙNG PHÁP BẢO TẤN CÔNG
   socket.on('castArtifactPk', ({ slotIdx, targetId }) => {
     const attacker = players[socket.id];
     const target = players[targetId];
@@ -421,7 +406,8 @@ io.on('connection', (socket) => {
     }
     io.emit('stateUpdate', getPublicState());
   });
-socket.on('castTechniqueSkill', ({ slotIdx, targetId }) => {
+
+  socket.on('castTechniqueSkill', ({ slotIdx, targetId }) => {
     const caster = players[socket.id];
     if (!caster || caster.isDead || (slotIdx !== 0 && slotIdx !== 1)) return;
     const techId = caster.equippedTechs[slotIdx];
@@ -455,7 +441,7 @@ socket.on('castTechniqueSkill', ({ slotIdx, targetId }) => {
     recalcPlayerStats(caster);
     io.emit('stateUpdate', getPublicState());
   });
-  // ĐỘ KIẾP PHI THĂNG TRÊN ĐÀI TRUNG TÂM
+
   socket.on('triggerAscension', () => {
     const p = players[socket.id];
     if (!p || !p.readyToAscend || p.isAscensionTribulation) return;
@@ -492,7 +478,6 @@ socket.on('castTechniqueSkill', ({ slotIdx, targetId }) => {
     }, 4500);
   });
 
-  // SHOP CUỐC & TRANG PHỤC
   socket.on('buyPickaxe', (pickId) => {
     const p = players[socket.id];
     const pk = PICKAXES.find(x => x.id === pickId);
@@ -519,13 +504,12 @@ socket.on('castTechniqueSkill', ({ slotIdx, targetId }) => {
     io.emit('stateUpdate', getPublicState());
   });
 
-  // ADMIN BAN THIÊN ĐẠO TIÊN KHÍ
   socket.on('adminBlessGodTier', (targetId) => {
     const admin = players[socket.id];
     const target = players[targetId];
     if (!admin || !admin.isAdmin || !target) return;
-    const godArt = ARTIFACTS[35 + Math.floor(Math.random() * 5)]; // Thần khí 36-40
-    const godTech = TECHNIQUES[35 + Math.floor(Math.random() * 5)]; // Thần cấp 36-40
+    const godArt = ARTIFACTS[35 + Math.floor(Math.random() * 5)];
+    const godTech = TECHNIQUES[35 + Math.floor(Math.random() * 5)];
     if (!target.ownedArtifacts.includes(godArt.id)) target.ownedArtifacts.push(godArt.id);
     if (!target.ownedTechs.includes(godTech.id)) target.ownedTechs.push(godTech.id);
     target.exp += 2000;
