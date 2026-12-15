@@ -9,27 +9,27 @@ const RARE_4_IDS = new Set([
 
 const OUTFITS_CLIENT = {
   male: [
-    { id: 'm1', label: 'Đạo bào thanh phong', color: '#0284c7', trim: '#bae6fd', cape: '#0369a1' },
-    { id: 'm2', label: 'Huyền giáp hộ thể', color: '#334155', trim: '#94a3b8', cape: '#0f172a' },
-    { id: 'm3', label: 'Tiên bào vân long', color: '#d97706', trim: '#fde68a', cape: '#92400e' },
-    { id: 'm4', label: 'Hỗn độn chí tôn bào', color: '#6d28d9', trim: '#e9d5ff', cape: '#4c1d95' },
-    { id: 'm5', label: 'Thái sơ kiếm tôn bào', color: '#0f766e', trim: '#99f6e4', cape: '#115e59' },
-    { id: 'm6', label: 'Cửu thiên thần đế bào', color: '#b91c1c', trim: '#fef08a', cape: '#7f1d1d' }
+    { id: 'm1', label: 'Tử Kim Huyền Hoàng Bào', color: '#7e22ce', trim: '#fde047', cape: '#4c1d95', styleType: 'imperial' },
+    { id: 'm2', label: 'Huyết Chiến Thần Tướng Giáp', color: '#334155', trim: '#fca5a5', cape: '#dc2626', styleType: 'warrior' },
+    { id: 'm3', label: 'Thiên Dực Thanh Minh Tiên Y', color: '#2563eb', trim: '#e0f2fe', cape: '#1d4ed8', styleType: 'winged' },
+    { id: 'm4', label: 'Hỗn Độn Chí Tôn Đạo Bào', color: '#4c1d95', trim: '#e9d5ff', cape: '#1e1b4b', styleType: 'imperial' },
+    { id: 'm5', label: 'Thái Sơ Kiếm Tôn Bào', color: '#0f766e', trim: '#99f6e4', cape: '#115e59', styleType: 'warrior' },
+    { id: 'm6', label: 'Cửu Thiên Thần Đế Bào', color: '#b91c1c', trim: '#fef08a', cape: '#7f1d1d', styleType: 'winged' }
   ],
   female: [
-    { id: 'f1', label: 'Váy tiên lưu vân', color: '#06b6d4', trim: '#cffafe', cape: '#0e7490' },
-    { id: 'f2', label: 'Phượng vũ chiến y', color: '#be123c', trim: '#fecdd3', cape: '#881337' },
-    { id: 'f3', label: 'Ngọc liên linh sam', color: '#059669', trim: '#a7f3d0', cape: '#065f46' },
-    { id: 'f4', label: 'Cửu thiên huyền nữ y', color: '#9333ea', trim: '#f3e8ff', cape: '#581c87' },
-    { id: 'f5', label: 'Băng phách nghê thường', color: '#2563eb', trim: '#dbeafe', cape: '#1e40af' },
-    { id: 'f6', label: 'Vạn đạo tiên hậu y', color: '#db2777', trim: '#fbcfe8', cape: '#9d174d' }
+    { id: 'f1', label: 'Thanh Ngọc Lưu Ly Sam', color: '#f8fafc', trim: '#6ee7b7', cape: '#10b981', styleType: 'ribbon' },
+    { id: 'f2', label: 'Tử Hà Kiếm Tiên Thường', color: '#9333ea', trim: '#f3e8ff', cape: '#6b21a8', styleType: 'ribbon' },
+    { id: 'f3', label: 'Xích Lân Chiến Cơ Giáp', color: '#fef2f2', trim: '#f87171', cape: '#dc2626', styleType: 'warrior' },
+    { id: 'f4', label: 'Băng Phách Nghê Thường Vũ', color: '#7dd3fc', trim: '#f0f9ff', cape: '#0284c7', styleType: 'ribbon' },
+    { id: 'f5', label: 'Hắc Dực Ma Tôn Tiên Y', color: '#1e1b4b', trim: '#c084fc', cape: '#581c87', styleType: 'winged' },
+    { id: 'f6', label: 'Vạn Đạo Tiên Hậu Phượng Bào', color: '#db2777', trim: '#fbcfe8', cape: '#9d174d', styleType: 'winged' }
   ]
 };
 
 const ROD_VISUALS = {
   thanh_truc: { main: '#4ade80', trim: '#bbf7d0', tip: '#86efac' },
   huyen_thiet: { main: '#cbd5e1', trim: '#64748b', tip: '#f8fafc' },
-  long_cot: { main: '#f97316', trim: '#fed7aa', tip: '#fbbf24' },
+  long_cot: { main: '#fb923c', trim: '#fed7aa', tip: '#fbbf24' },
   cuu_thien: { main: '#38bdf8', trim: '#e0f2fe', tip: '#7dd3fc' },
   hon_don: { main: '#c084fc', trim: '#fae8ff', tip: '#f472b6' }
 };
@@ -77,11 +77,10 @@ const SPOT_STYLES = [
   }
 ];
 
-// 5 vị trí câu bố trí quanh bờ hồ & lối đi đá
 const CANVAS_SPOT_COORDS = [
   { x: 0.16, y: 0.78 },
   { x: 0.25, y: 0.48 },
-  { x: 0.50, y: 0.38 },
+  { x: 0.50, y: 0.36 },
   { x: 0.75, y: 0.48 },
   { x: 0.84, y: 0.78 }
 ];
@@ -92,7 +91,6 @@ let hasEntered = false;
 let lastBannerId = null;
 let techFilter = 'all';
 
-// Hạt linh khí trôi nổi
 const pondParticles = Array.from({ length: 36 }, (_, i) => ({
   x: Math.random(),
   y: Math.random(),
@@ -102,13 +100,12 @@ const pondParticles = Array.from({ length: 36 }, (_, i) => ({
   alpha: 0.3 + Math.random() * 0.65
 }));
 
-// Đàn cá bơi lượn dưới mặt hồ
-const swimmingFishes = Array.from({ length: 11 }, (_, i) => ({
-  x: 0.15 + (i * 0.07) % 0.7,
-  y: 0.54 + (i % 4) * 0.085,
+const swimmingFishes = Array.from({ length: 12 }, (_, i) => ({
+  x: 0.16 + (i * 0.065) % 0.68,
+  y: 0.48 + (i % 4) * 0.09,
   dir: i % 2 === 0 ? 1 : -1,
-  speed: 0.00045 + (i % 4) * 0.00014,
-  phase: i * 1.1,
+  speed: 0.00048 + (i % 4) * 0.00014,
+  phase: i * 1.15,
   color: i % 3 === 0 ? '#fde047' : (i % 3 === 1 ? '#67e8f9' : '#f472b6')
 }));
 
@@ -141,8 +138,8 @@ function setTechFilter(mode) {
     const el = document.getElementById(id);
     if (!el) continue;
     el.className = k === mode
-      ? 'px-2.5 py-1 rounded-lg bg-rose-600 text-white'
-      : 'px-2.5 py-1 rounded-lg text-slate-300 hover:text-white';
+      ? 'px-2.5 py-1 rounded-lg bg-rose-600 text-white transition'
+      : 'px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition';
   }
   if (latestState) renderAll(latestState);
 }
@@ -158,14 +155,15 @@ function renderSeatedAnglerSvg(player, spotId = 0, size = 70) {
     <svg width="${size}" height="${size}" viewBox="0 0 88 88" class="shrink-0 overflow-visible">
       <ellipse cx="32" cy="64" rx="22" ry="7" fill="${spotStyle.platformFill}" stroke="${spotStyle.platformStroke}" stroke-width="1.8"/>
       ${spotId >= 3 ? `<path d="M14 64 L32 71 L50 64" fill="none" stroke="${spotStyle.platformStroke}" stroke-width="1.4"/>` : ''}
-      ${spotId === 4 ? `<circle cx="32" cy="40" r="24" fill="none" stroke="#e879f9" stroke-width="1.2" opacity="0.6"/>` : ''}
+      ${spotId === 4 ? `<circle cx="32" cy="40" r="24" fill="none" stroke="#e879f9" stroke-width="1.2" opacity="0.65"/>` : ''}
       <ellipse cx="58" cy="74" rx="24" ry="6" fill="${spotStyle.waterTint}"/>
-      <path d="M14 60 L24 41 L40 41 L46 60 Z" fill="${outfit.cape}" opacity="0.85"/>
-      <path d="M18 60 Q28 42 38 60 Z" fill="${outfit.color}" stroke="${outfit.trim}" stroke-width="1.6"/>
+      ${outfit.styleType === 'winged' ? `<path d="M18 42 Q6 30 14 22 Q24 26 24 42 Z" fill="#f8fafc" stroke="${outfit.trim}" stroke-width="1.2"/>` : ''}
+      <path d="M14 60 L24 41 L40 41 L48 61 Z" fill="${outfit.cape}" opacity="0.9"/>
+      <path d="M17 60 Q28 41 39 60 Z" fill="${outfit.color}" stroke="${outfit.trim}" stroke-width="1.6"/>
       <path d="M24 59 L40 62" stroke="${outfit.color}" stroke-width="6" stroke-linecap="round"/>
       <circle cx="30" cy="27" r="9.5" fill="#fde68a"/>
       ${isFemale
-        ? `<path d="M20 26 C20 13, 40 13, 40 26 L42 40 L19 40 Z" fill="${hairColor}"/>`
+        ? `<path d="M20 26 C20 13, 40 13, 40 26 L43 41 L18 41 Z" fill="${hairColor}"/>`
         : `<path d="M20 25 C20 13, 40 13, 40 25 C38 19, 22 19, 20 25 Z" fill="${hairColor}"/>`
       }
       <circle cx="27" cy="27" r="1.4" fill="#0f172a"/>
@@ -182,9 +180,11 @@ function renderAvatarBadgeSvg(gender, outfitId, hairColor, size = 46) {
   const outfit = getOutfitObj(gender, outfitId);
   return `
     <svg width="${size}" height="${size}" viewBox="0 0 64 64" class="rounded-2xl bg-slate-800 border border-slate-700 shrink-0">
+      ${outfit.styleType === 'winged' ? `<path d="M14 34 Q4 22 12 14 Q22 18 22 34 Z" fill="#f8fafc" opacity="0.85"/>` : ''}
       <circle cx="32" cy="22" r="10" fill="#fde68a"/>
       <path d="M21 20 C21 10, 43 10, 43 20 C41 15, 23 15, 21 20 Z" fill="${escapeHtml(hairColor || '#1e293b')}"/>
-      <path d="M16 54 C16 38, 48 38, 48 54 Z" fill="${outfit.color}" stroke="${outfit.trim}" stroke-width="2"/>
+      <path d="M15 55 L22 36 L42 36 L49 55 Z" fill="${outfit.cape}" opacity="0.85"/>
+      <path d="M17 55 C17 39, 47 39, 47 55 Z" fill="${outfit.color}" stroke="${outfit.trim}" stroke-width="2"/>
       <circle cx="28" cy="22" r="1.5" fill="#0f172a"/>
       <circle cx="36" cy="22" r="1.5" fill="#0f172a"/>
       <path d="M28 27 Q32 30 36 27" stroke="#92400e" stroke-width="2" fill="none" stroke-linecap="round"/>
@@ -300,11 +300,9 @@ function getEffectBadge(effectKey) {
   return map[effectKey] || '✨ LINH KHÍ BÙNG NỔ';
 }
 
-// Vẽ hiệu ứng riêng cho từng vị trí câu trên mặt hồ
 function drawSpotEnvironmentEffect(ctx, spotIdx, sx, sy, t) {
   ctx.save();
   if (spotIdx === 0) {
-    // Bọt xanh ngọc quanh đá
     for (let k = 0; k < 4; k++) {
       const ang = t * 1.8 + k * 1.57;
       ctx.fillStyle = 'rgba(52, 211, 153, 0.55)';
@@ -313,7 +311,6 @@ function drawSpotEnvironmentEffect(ctx, spotIdx, sx, sy, t) {
       ctx.fill();
     }
   } else if (spotIdx === 1) {
-    // Tinh thể sương băng
     ctx.strokeStyle = 'rgba(103, 232, 249, 0.65)';
     ctx.lineWidth = 1.4;
     const rad = 18 + ((t * 14) % 18);
@@ -321,20 +318,17 @@ function drawSpotEnvironmentEffect(ctx, spotIdx, sx, sy, t) {
     ctx.ellipse(sx, sy + 18, rad * 1.3, rad * 0.45, 0, 0, Math.PI * 2);
     ctx.stroke();
   } else if (spotIdx === 2) {
-    // Vòng linh huyền hải
     ctx.strokeStyle = 'rgba(129, 140, 248, 0.7)';
     ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.arc(sx, sy - 10, 24 + Math.sin(t * 3) * 3, 0, Math.PI * 2);
     ctx.stroke();
   } else if (spotIdx === 3) {
-    // Vân khí vàng kim loan đài
     ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
     ctx.beginPath();
     ctx.ellipse(sx, sy - 6, 36 + Math.sin(t * 2.5) * 4, 14, 0, 0, Math.PI * 2);
     ctx.fill();
   } else if (spotIdx === 4) {
-    // Liên hoa tiên tọa & cánh hoa xoay quanh
     for (let p = 0; p < 6; p++) {
       const ang = t * 1.3 + (p * Math.PI) / 3;
       const px = sx + Math.cos(ang) * 34;
@@ -348,7 +342,6 @@ function drawSpotEnvironmentEffect(ctx, spotIdx, sx, sy, t) {
   ctx.restore();
 }
 
-// Vẽ hiệu ứng chiêu thức đặc thù
 function drawTechniqueVisual(ctx, fx, progress, startPt, endPt, centerX, centerY) {
   const alpha = 1 - progress;
   const col = getEffectColor(fx.effectKey);
@@ -368,18 +361,13 @@ function drawTechniqueVisual(ctx, fx, progress, startPt, endPt, centerX, centerY
     ctx.lineTo(lx, ly);
     ctx.stroke();
 
-    ctx.strokeStyle = '#fef08a';
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-
     ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
     ctx.beginPath();
     ctx.arc(lx, ly, 14 + progress * 42, 0, Math.PI * 2);
     ctx.fill();
   } else if (fx.kind === 'skill') {
     const k = fx.effectKey;
-    if (k === 'fire' || k === 'thien_hoa_tam_huyen_bien') {
-      // 3 vòng hỏa diễm
+    if (k === 'fire') {
       for (let r = 1; r <= 3; r++) {
         ctx.strokeStyle = r === 1 ? '#f97316' : (r === 2 ? '#ef4444' : '#facc15');
         ctx.lineWidth = 3;
@@ -387,16 +375,14 @@ function drawTechniqueVisual(ctx, fx, progress, startPt, endPt, centerX, centerY
         ctx.arc(endPt.x, endPt.y - 10, r * 10 + progress * 24, 0, Math.PI * 2);
         ctx.stroke();
       }
-    } else if (k === 'sword' || k === 'slash' || k === 'tich_diet_kiem_quyet') {
-      // Đường kiếm/đao khí chém ngang
+    } else if (k === 'sword' || k === 'slash') {
       ctx.strokeStyle = col;
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.moveTo(endPt.x - 36, endPt.y - 26 + progress * 14);
       ctx.lineTo(endPt.x + 36, endPt.y + 6 + progress * 14);
       ctx.stroke();
-    } else if (k === 'cosmos' || k === 'can_khon_dai_na_di') {
-      // Xoáy càn khôn
+    } else if (k === 'cosmos') {
       ctx.strokeStyle = '#2dd4bf';
       ctx.lineWidth = 2.6;
       ctx.beginPath();
@@ -420,10 +406,10 @@ function drawTechniqueVisual(ctx, fx, progress, startPt, endPt, centerX, centerY
     const bx = fx.targetPlayerId ? endPt.x : centerX;
     const by = Math.max(24, (fx.targetPlayerId ? endPt.y : centerY) - 46 - progress * 14);
     ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-    ctx.fillRect(bx - 88, by - 12, 176, 20);
+    ctx.fillRect(bx - 96, by - 12, 192, 20);
     ctx.strokeStyle = '#fbbf24';
     ctx.lineWidth = 1.2;
-    ctx.strokeRect(bx - 88, by - 12, 176, 20);
+    ctx.strokeRect(bx - 96, by - 12, 192, 20);
     ctx.fillStyle = '#fef08a';
     ctx.font = 'bold 10px system-ui, sans-serif';
     ctx.textAlign = 'center';
@@ -433,7 +419,6 @@ function drawTechniqueVisual(ctx, fx, progress, startPt, endPt, centerX, centerY
   ctx.restore();
 }
 
-// Vòng lặp hoạt ảnh Canvas phong cách hồ câu 2D + tiên giới
 function drawImmortalPondFrame(nowMs) {
   const canvas = document.getElementById('immortalPondCanvas');
   if (!canvas) return;
@@ -442,38 +427,52 @@ function drawImmortalPondFrame(nowMs) {
   const h = canvas.height;
   const t = nowMs * 0.001;
 
-  // Bầu trời & đường chân trời tiên sơn + mặt hồ
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.28);
+  // Bầu trời & đường chân trời tiên sơn
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.26);
   skyGrad.addColorStop(0, '#1e1b4b');
   skyGrad.addColorStop(0.6, '#0284c7');
   skyGrad.addColorStop(1, '#7dd3fc');
   ctx.fillStyle = skyGrad;
-  ctx.fillRect(0, 0, w, h * 0.28);
+  ctx.fillRect(0, 0, w, h * 0.26);
 
-  // Dải tiên sơn & cây xanh ở xa
   ctx.fillStyle = '#0f766e';
-  ctx.fillRect(0, h * 0.24, w, h * 0.06);
-  for (let tx = 16; tx < w; tx += 44) {
-    const th = 10 + Math.sin(tx * 0.05) * 4;
-    ctx.fillStyle = '#15803d';
-    ctx.beginPath();
-    ctx.arc(tx, h * 0.245, th, Math.PI, 0);
-    ctx.fill();
-  }
+  ctx.fillRect(0, h * 0.23, w, h * 0.05);
 
-  // Mặt hồ rộng
-  const waterGrad = ctx.createLinearGradient(0, h * 0.28, 0, h);
-  waterGrad.addColorStop(0, '#38bdf8');
-  waterGrad.addColorStop(0.35, '#0284c7');
+  // Mặt hồ tiên giới
+  const waterGrad = ctx.createLinearGradient(0, h * 0.26, 0, h);
+  waterGrad.addColorStop(0, '#22d3ee');
+  waterGrad.addColorStop(0.45, '#0369a1');
   waterGrad.addColorStop(1, '#082f49');
   ctx.fillStyle = waterGrad;
-  ctx.fillRect(0, h * 0.28, w, h * 0.72);
+  ctx.fillRect(0, h * 0.26, w, h * 0.74);
 
-  // Vẽ đàn cá bơi lượn dưới mặt nước
+  // Vành bờ hồ lát ván gỗ & đá quanh hồ
+  const centerX = w * 0.5;
+  const centerY = h * 0.62;
+  ctx.save();
+  ctx.strokeStyle = '#b45309';
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  ctx.ellipse(centerX, centerY, w * 0.42, h * 0.31, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Đài Phi Thăng ở trung tâm hồ
+  ctx.strokeStyle = 'rgba(250, 204, 21, 0.7)';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.ellipse(centerX, centerY - 2, 54 + Math.sin(t * 3) * 4, 19, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Cá bơi dưới mặt hồ
   for (const sf of swimmingFishes) {
     sf.x += sf.dir * sf.speed;
-    if (sf.x > 0.92) sf.dir = -1;
-    if (sf.x < 0.08) sf.dir = 1;
+    if (sf.x > 0.86) sf.dir = -1;
+    if (sf.x < 0.14) sf.dir = 1;
     const fx = sf.x * w;
     const fy = sf.y * h + Math.sin(t * 3 + sf.phase) * 5;
 
@@ -494,56 +493,7 @@ function drawImmortalPondFrame(nowMs) {
     ctx.restore();
   }
 
-  // Bờ cỏ & lối đi lát đá kiểu retro ở trung tâm hồ
-  const centerX = w * 0.5;
-  const centerY = h * 0.62;
-  ctx.save();
-  ctx.fillStyle = '#166534';
-  ctx.strokeStyle = '#4ade80';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.ellipse(centerX, centerY, 175, 72, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Đường lát đá ở trung tâm
-  ctx.fillStyle = '#94a3b8';
-  ctx.strokeStyle = '#cbd5e1';
-  ctx.lineWidth = 1.2;
-  for (let row = -1; row <= 2; row++) {
-    for (let col = -2; col <= 2; col++) {
-      const px = centerX + col * 24 - 10;
-      const py = centerY + row * 16 - 6;
-      ctx.fillRect(px, py, 20, 12);
-      ctx.strokeRect(px, py, 20, 12);
-    }
-  }
-
-  // Đài Phi Thăng ở tâm bãi đá
-  ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.ellipse(centerX, centerY - 4, 42 + Math.sin(t * 3) * 4, 15, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
-
-  // Gợn sóng trên mặt hồ
-  ctx.save();
-  ctx.strokeStyle = 'rgba(224, 242, 254, 0.34)';
-  ctx.lineWidth = 1.4;
-  for (let r = 0; r < 5; r++) {
-    const wy = h * 0.34 + r * 56;
-    ctx.beginPath();
-    for (let x = 20; x < w - 20; x += 28) {
-      const y = wy + Math.sin(x * 0.02 + t * 2.4 + r) * 3;
-      if (x === 20) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // Hạt linh khí bay lơ lửng
+  // Hạt linh khí trôi nổi
   for (const pt of pondParticles) {
     pt.x += pt.vx;
     pt.y += pt.vy;
@@ -559,7 +509,7 @@ function drawImmortalPondFrame(nowMs) {
     ctx.restore();
   }
 
-  // 5 vị trí câu quanh hồ
+  // 5 chỗ ngồi quanh hồ
   const playersMap = latestState?.players || {};
   const playerList = Object.values(playersMap);
   const activeCatches = latestState?.activeCatches || [];
@@ -585,11 +535,11 @@ function drawImmortalPondFrame(nowMs) {
     ctx.fillStyle = '#f8fafc';
     ctx.font = 'bold 11px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`Vị trí ${idx + 1}`, sx, sy + 35);
+    ctx.fillText(`Bậc ${idx + 1}`, sx, sy + 35);
     ctx.restore();
   });
 
-  // Vẽ người chơi & dây câu
+  // Người chơi & dây câu
   for (const p of playerList) {
     const sc = spotScreenCoords[p.dojoSpot ?? 0] || spotScreenCoords[0];
     const outfit = getOutfitObj(p.gender, p.outfitId);
@@ -626,9 +576,8 @@ function drawImmortalPondFrame(nowMs) {
     ctx.lineTo(tipX, tipY);
     ctx.stroke();
 
-    // Dây câu cong mềm & phao nổi
     const floatX = tipX + 6;
-    const floatY = isCatchingNow ? sc.y - 8 : sc.y + 22;
+    const floatY = isCatchingNow ? sc.y - 10 : sc.y + 22;
     ctx.setLineDash([3, 2]);
     ctx.strokeStyle = '#f8fafc';
     ctx.lineWidth = 1.2;
@@ -653,7 +602,7 @@ function drawImmortalPondFrame(nowMs) {
   // Hiệu ứng chiêu thức & độ kiếp
   const effects = latestState?.visualEffects || [];
   for (const fx of effects) {
-    const progress = Math.min(1, (nowMs - (fx.createdAt || nowMs)) / Math.max(400, fx.durationMs || 2400));
+    const progress = Math.min(1, (nowMs - (fx.createdAt || nowMs)) / Math.max(400, fx.durationMs || 2600));
     const caster = fx.casterPlayerId ? playersMap[fx.casterPlayerId] : null;
     const target = fx.targetPlayerId ? playersMap[fx.targetPlayerId] : null;
     const startPt = caster ? (spotScreenCoords[caster.dojoSpot ?? 0] || { x: centerX, y: centerY }) : { x: centerX, y: centerY };
@@ -664,6 +613,7 @@ function drawImmortalPondFrame(nowMs) {
   requestAnimationFrame(drawImmortalPondFrame);
 }
 
+// Mở nút "Ta muốn giết ngươi" khi người chơi cấp thấp hơn bị cướp từ 2 con cá trở lên
 function updatePkButtonState() {
   const playersMap = latestState?.players || {};
   const me = myId ? playersMap[myId] : null;
@@ -674,16 +624,16 @@ function updatePkButtonState() {
 
   if (!me || !rival) {
     btn.disabled = true;
-    infoEl.textContent = 'Mở khi bạn cấp thấp hơn và bị đối thủ cấp cao hơn cướp trên 5 con cá. Bỏ giới hạn cấp công pháp & loại bỏ kim thân; người thua bị trừ 1 cấp.';
+    infoEl.textContent = 'Mở khi cấp thấp hơn bị đối thủ cấp cao hơn cướp từ 2 con cá trở lên. Bỏ giới hạn cấp công pháp & loại bỏ kim thân; người thua bị trừ 1 cấp.';
     return;
   }
 
   const stolenCount = (me.stolenFromBy && me.stolenFromBy[rival.id]) || 0;
   const isLowerLevel = (me.level ?? 0) < (rival.level ?? 0);
-  const eligible = Boolean(!me.isDead && !rival.isDead && isLowerLevel && stolenCount > 5);
+  const eligible = Boolean(!me.isDead && !rival.isDead && isLowerLevel && stolenCount >= 2);
 
   btn.disabled = !eligible;
-  infoEl.innerHTML = `Đã bị <b>${escapeHtml(rival.name)}</b> (Cấp ${rival.level}) cướp: <b class="${stolenCount > 5 ? 'text-emerald-300' : 'text-amber-300'}">${stolenCount}/6+ cá</b> • Cấp của bạn: <b>Cấp ${me.level}</b> ${isLowerLevel ? '(Thấp hơn — hợp lệ)' : '(Cần cấp thấp hơn)'}`;
+  infoEl.innerHTML = `Đã bị <b>${escapeHtml(rival.name)}</b> (Cấp ${rival.level}) cướp: <b class="${stolenCount >= 2 ? 'text-emerald-300' : 'text-amber-300'}">${stolenCount}/2+ cá</b> • Cấp của bạn: <b>Cấp ${me.level}</b> ${isLowerLevel ? '(Thấp hơn — hợp lệ)' : '(Cần cấp thấp hơn)'}`;
 }
 
 function renderSkillBanner(banner) {
@@ -719,7 +669,6 @@ function renderAll(state) {
 
   renderSkillBanner(state.skillEffectBanner);
 
-  // Dòng thông báo câu được cá mới nhất trên góc hồ
   const catchFeed = document.getElementById('pondCatchFeed');
   if (catchFeed) {
     const recentCatchLogs = (state.worldLogs || [])
@@ -730,7 +679,6 @@ function renderAll(state) {
       .join('');
   }
 
-  // Cá đang bay lên trên hồ
   const pondOverlay = document.getElementById('pondCatchesOverlay');
   if (pondOverlay) {
     pondOverlay.innerHTML = activeCatches.map(c => {
@@ -748,18 +696,16 @@ function renderAll(state) {
     }).join('');
   }
 
-  // Trạng thái độ kiếp
   const tribulationPlayers = playerList.filter(p => p.isAscensionTribulation);
   const tribEl = document.getElementById('tribulationStatusText');
   if (tribEl) {
     if (tribulationPlayers.length > 0) {
-      tribEl.innerHTML = `<span class="text-amber-300 font-black">⚡ ${tribulationPlayers.map(p => `${escapeHtml(p.name)} (Cấp ${p.level})`).join(', ')} đang độ kiếp — thiên lôi giáng xuống!</span>`;
+      tribEl.innerHTML = `<span class="text-amber-300 font-black">⚡ ${tribulationPlayers.map(p => `${escapeHtml(p.name)} (Cấp ${p.level})`).join(', ')} đang độ kiếp trên Đài Phi Thăng — thiên lôi giáng xuống!</span>`;
     } else {
-      tribEl.textContent = 'Mặt hồ linh khí dạt dào • Độ kiếp: 40% thành công, 40% trừ 400 linh khí, 20% thân tử đạo tiêu';
+      tribEl.textContent = 'Đài Phi Thăng trung tâm hồ • Độ kiếp: 40% thành công, 40% thất bại trừ 400 linh khí, 20% thân tử đạo tiêu';
     }
   }
 
-  // Modal khi HP về 0
   const deathModal = document.getElementById('deathModal');
   if (me && (me.isDead || (me.hp || 0) <= 0)) {
     const deathMsgEl = document.getElementById('deathModalMessage');
@@ -771,7 +717,6 @@ function renderAll(state) {
     deathModal.classList.add('hidden');
   }
 
-  // Header
   if (me) {
     const outfitObj = getOutfitObj(me.gender, me.outfitId);
     document.getElementById('headerAvatarBox').innerHTML = renderAvatarBadgeSvg(me.gender, me.outfitId, me.hairColor, 46);
@@ -796,7 +741,6 @@ function renderAll(state) {
     castBtn.disabled = Boolean(!me || me.isDead || alreadyFishing);
   }
 
-  // Admin
   const adminPanel = document.getElementById('adminPanel');
   const blessSelect = document.getElementById('blessTargetSelect');
   if (me && me.isAdmin) {
@@ -810,7 +754,6 @@ function renderAll(state) {
     adminPanel.classList.add('hidden');
   }
 
-  // Dropdown mục tiêu tấn công & PK
   const attackSelect = document.getElementById('attackTargetSelect');
   const pkSelect = document.getElementById('pkTargetSelect');
   const prevTarget = attackSelect.value;
@@ -831,7 +774,6 @@ function renderAll(state) {
   if (prevPkTarget && otherPlayers.some(p => p.id === prevPkTarget)) pkSelect.value = prevPkTarget;
   updatePkButtonState();
 
-  // Tu la kim thân
   const shieldBtn = document.getElementById('tuLaShieldBtn');
   if (!me) {
     shieldBtn.disabled = true;
@@ -846,10 +788,9 @@ function renderAll(state) {
   } else {
     shieldBtn.textContent = '🛡️ Bật Tu la kim thân (1 lần • -45 MP)';
     shieldBtn.disabled = false;
-    shieldBtn.className = 'px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-xs shadow';
+    shieldBtn.className = 'px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:brightness-110 text-white font-black text-xs shadow active:scale-95 transition';
   }
 
-  // Công pháp đầy đủ
   const attackTechs = techniques.filter(t => t.type === 'ATTACK').filter(t => {
     if (techFilter === 'rare4') return RARE_4_IDS.has(t.id);
     if (techFilter === 'learned') return Boolean(me?.learnedTechs?.includes(t.id));
@@ -876,36 +817,34 @@ function renderAll(state) {
             <div class="text-[10px] text-slate-400 mt-0.5">Rơi: ${t.dropChance}% • ${learned ? '<span class="text-emerald-300">Đã học</span>' : '<span class="text-slate-500">Chưa có</span>'}</div>
           </div>
           <button onclick="castAttackTechnique('${escapeHtml(t.id)}')" ${canCast ? '' : 'disabled'}
-            class="w-full py-1.5 rounded-xl font-black text-[11px] bg-rose-600 hover:bg-rose-500 text-white disabled:opacity-35">
-            ${!learned ? 'Chưa có công pháp' : (!enoughLevel ? `Cần cấp ${t.minLevel}` : (!enoughMp ? 'Thiếu linh lực' : `Tung ${escapeHtml(t.name)}`))}
+            class="w-full py-1.5 rounded-xl font-black text-[11px] bg-gradient-to-r from-rose-600 to-red-500 hover:brightness-110 text-white shadow active:scale-95 transition disabled:opacity-35">
+            ${!learned ? 'Chưa có công pháp' : (!enoughLevel ? `Cần cấp ${t.minLevel}` : (!enoughMp ? 'Thiếu linh lực' : `⚔️ Tung ${escapeHtml(t.name)}`))}
           </button>
         </div>
       `;
     }),
     ...defenseTechs.map(t => {
       const learned = me?.learnedTechs?.includes(t.id);
-      const enoughLevel = (me?.level ?? 0) >= t.minLevel;
-      const canUse = Boolean(me && !me.isDead && learned && enoughLevel && !me.tuLaKimThanActive && !me.tuLaKimThanUsed);
+      const canUse = Boolean(me && !me.isDead && learned && !me.tuLaKimThanActive && !me.tuLaKimThanUsed);
       return `
         <div class="bg-slate-950/85 border border-purple-500/50 rounded-2xl p-3 flex flex-col justify-between space-y-2">
           <div>
             <div class="flex items-center justify-between gap-1">
               <span class="font-black text-purple-300">🛡️ ${escapeHtml(t.name)} (1 Lần)</span>
-              <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-black text-[10px]">Cấp ${t.minLevel}+</span>
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-black text-[10px]">Không cần cấp</span>
             </div>
             <div class="text-[11px] text-slate-300 mt-1">Chống 1 đòn tấn công/cướp • Tiêu tốn: <b class="text-sky-300">${t.mpCost} MP</b></div>
             <div class="text-[10px] text-slate-400 mt-0.5">${me?.tuLaKimThanUsed ? '<b class="text-rose-300">Đã dùng hết lượt</b>' : (me?.tuLaKimThanActive ? '<b class="text-amber-300">Đang bật (1 lần)</b>' : '<b class="text-emerald-300">Sẵn sàng bật 1 lần</b>')}</div>
           </div>
           <button onclick="activateTuLaKimThan()" ${canUse ? '' : 'disabled'}
-            class="w-full py-1.5 rounded-xl font-black text-[11px] bg-purple-600 hover:bg-purple-500 text-white disabled:opacity-35">
-            ${me?.tuLaKimThanUsed ? 'Đã dùng (1/1)' : (me?.tuLaKimThanActive ? 'Đang bật (1/1)' : 'Bật Tu la kim thân (-45 MP)')}
+            class="w-full py-1.5 rounded-xl font-black text-[11px] bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:brightness-110 text-white shadow active:scale-95 transition disabled:opacity-35">
+            ${me?.tuLaKimThanUsed ? 'Đã dùng (1/1)' : (me?.tuLaKimThanActive ? 'Đang bật (1/1)' : '🛡️ Bật Tu la kim thân (-45 MP)')}
           </button>
         </div>
       `;
     })
   ].join('');
 
-  // Sân khấu 5 chỗ ngồi quanh hồ
   document.getElementById('fishingStageGrid').innerHTML = dojos.map((d, idx) => {
     const spotStyle = SPOT_STYLES[idx] || SPOT_STYLES[0];
     const holder = playerList.find(p => p.dojoSpot === d.id);
@@ -961,7 +900,6 @@ function renderAll(state) {
     `;
   }).join('');
 
-  // Cửa sổ cướp cá
   const stealTargets = activeCatches.filter(c => c.ownerId !== myId);
   const stealSection = document.getElementById('stealAlertSection');
   if (stealTargets.length > 0 && me && !me.isDead) {
@@ -975,7 +913,7 @@ function renderAll(state) {
       const levelDiff = Math.max(1, myLevel - ownerLevel);
       const mpLossPct = Math.max(18, 40 - (levelDiff - 1) * 4);
       const estMpCost = Math.max(15, Math.floor((me.maxMp || 100) * (mpLossPct / 100)));
-      const canSteal = isHigherLevel && me.powerScore >= c.ownerPower && (me.mp || 0) >= estMpCost;
+      const canSteal = isHigherLevel && (me.mp || 0) >= estMpCost;
 
       return `
         <div class="flex items-center justify-between gap-2 bg-slate-900/95 border border-rose-500/50 rounded-xl p-2.5">
@@ -983,15 +921,15 @@ function renderAll(state) {
             <span class="text-2xl anim-fish-fly">${escapeHtml(c.fish.icon)}</span>
             <div>
               <div class="font-bold text-white">${escapeHtml(c.fish.name)} (${fmt(c.fish.price)} xu)</div>
-              <div class="text-[11px] text-rose-200">Của: <b>${escapeHtml(c.ownerName)}</b> (Cấp ${ownerLevel} • Lực ${c.ownerPower}) • Còn <b>${c.secondsLeft}s</b></div>
+              <div class="text-[11px] text-rose-200">Của: <b>${escapeHtml(c.ownerName)}</b> (Cấp ${ownerLevel}) • Còn <b>${c.secondsLeft}s</b></div>
               <div class="text-[10px] text-sky-300">
                 ${isHigherLevel ? `Tốn <b>${estMpCost} MP</b> (${mpLossPct}% MP)` : '<span class="text-amber-300">Không thể cướp khi cùng cấp hoặc thấp cấp hơn</span>'} • Chủ cá không mất HP
               </div>
             </div>
           </div>
           <button onclick="stealCatch('${escapeHtml(c.catchId)}')" ${canSteal ? '' : 'disabled'}
-            class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-[11px] shrink-0 disabled:opacity-40">
-            ${!isHigherLevel ? 'Cần cao cấp hơn' : (ownerShielded ? 'Kim thân đỡ (1 lần)' : 'Đạo hữu, vật này có cơ duyên với ta!')}
+            class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-pink-600 hover:brightness-110 text-white font-black text-[11px] shrink-0 shadow active:scale-95 transition disabled:opacity-40">
+            ${!isHigherLevel ? 'Cần cao cấp hơn' : (ownerShielded ? 'Kim thân đỡ (1 lần)' : '⚔️ Đạo hữu, vật này có cơ duyên với ta!')}
           </button>
         </div>
       `;
@@ -1000,7 +938,6 @@ function renderAll(state) {
     stealSection.classList.add('hidden');
   }
 
-  // 5 Chỗ câu
   document.getElementById('dojoSpotsGrid').innerHTML = dojos.map((d, idx) => {
     const spotStyle = SPOT_STYLES[idx] || SPOT_STYLES[0];
     const holder = playerList.find(p => p.dojoSpot === d.id);
@@ -1021,16 +958,15 @@ function renderAll(state) {
           </div>
         </div>
         <button onclick="claimDojoSpot(${d.id})" ${!me || me.isDead || isMine || (holder && !canPush) ? 'disabled' : ''}
-          class="w-full py-1.5 rounded-xl font-black text-[11px] transition disabled:opacity-40 ${
-            !holder ? 'bg-cyan-400 text-slate-950 hover:bg-cyan-300' : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+          class="w-full py-1.5 rounded-xl font-black text-[11px] shadow active:scale-95 transition disabled:opacity-40 ${
+            !holder ? 'bg-gradient-to-r from-cyan-400 to-teal-300 text-slate-950 hover:brightness-105' : 'bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 hover:brightness-105'
           }">
-          ${isMine ? '✓ Đang ngồi' : (!holder ? 'Ngồi chỗ này' : (canPush ? '💥 Đẩy & Giành' : 'Tu vi chưa đủ'))}
+          ${isMine ? '✓ Đang ngồi' : (!holder ? '🪷 Ngồi chỗ này' : (canPush ? '💥 Đẩy & Giành' : 'Tu vi chưa đủ'))}
         </button>
       </div>
     `;
   }).join('');
 
-  // 5 Cần câu
   document.getElementById('rodsGrid').innerHTML = rods.map(r => {
     const owned = me?.ownedRods?.includes(r.id);
     const equipped = me?.rodId === r.id;
@@ -1043,10 +979,12 @@ function renderAll(state) {
             <span class="font-black" style="color:${escapeHtml(r.color)}">${escapeHtml(r.name)}</span>
             <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-200 font-black">+${Math.round(r.rateBonus * 100)}%</span>
           </div>
-          <svg width="100%" height="20" viewBox="0 0 220 20" class="my-1">
-            <rect x="4" y="11" width="24" height="5" rx="2" fill="${vis.trim}"/>
-            <line x1="28" y1="13" x2="205" y2="5" stroke="${vis.main}" stroke-width="3" stroke-linecap="round"/>
-            <circle cx="206" cy="5" r="4" fill="${vis.tip}"/>
+          <svg width="100%" height="22" viewBox="0 0 220 22" class="my-1">
+            <rect x="4" y="12" width="26" height="5" rx="2" fill="${vis.trim}"/>
+            <line x1="30" y1="14" x2="204" y2="5" stroke="${vis.main}" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="95" cy="11" r="2" fill="#f8fafc"/>
+            <circle cx="150" cy="8" r="2" fill="#f8fafc"/>
+            <circle cx="205" cy="5" r="4.5" fill="${vis.tip}"/>
           </svg>
           <div class="text-[10px] font-bold text-purple-300">${escapeHtml(r.grade)} • ${r.price === 0 ? 'Khởi đầu' : fmt(r.price) + ' xu'}</div>
           <p class="text-[11px] text-slate-400"><b>Chất liệu:</b> ${escapeHtml(r.material)}</p>
@@ -1054,14 +992,13 @@ function renderAll(state) {
           <p class="text-[11px] text-slate-400"><b>Đặc điểm:</b> ${escapeHtml(r.trait)}</p>
         </div>
         <button onclick="buyOrEquipRod('${escapeHtml(r.id)}')" ${!me || me.isDead || equipped || (!owned && !canAfford) ? 'disabled' : ''}
-          class="w-full py-1.5 rounded-xl font-black text-[11px] bg-amber-400 hover:bg-amber-300 text-slate-950 disabled:opacity-40">
-          ${equipped ? '✓ Đang trang bị' : (owned ? 'Trang bị cần này' : (canAfford ? `Mua (${fmt(r.price)} xu)` : `Cần ${fmt(r.price)} xu`))}
+          class="w-full py-1.5 rounded-xl font-black text-[11px] bg-gradient-to-r from-amber-400 to-yellow-300 hover:brightness-105 text-slate-950 shadow active:scale-95 transition disabled:opacity-40">
+          ${equipped ? '✓ Đang trang bị' : (owned ? '🪄 Trang bị cần này' : (canAfford ? `🛒 Mua (${fmt(r.price)} xu)` : `Cần ${fmt(r.price)} xu`))}
         </button>
       </div>
     `;
   }).join('');
 
-  // Cảnh giới
   const myExp = me?.exp || 0;
   document.getElementById('realmsList').innerHTML = realms.map(r => {
     const reached = myExp >= r.expReq;
@@ -1076,12 +1013,10 @@ function renderAll(state) {
     `;
   }).join('');
 
-  // Nhật ký
   document.getElementById('worldLogsBox').innerHTML = (state.worldLogs || [])
     .map(l => `<div class="bg-slate-950/70 px-2.5 py-1.5 rounded-lg border border-slate-800/80">${escapeHtml(l.text)}</div>`)
     .join('') || '<div class="text-slate-500">Chưa có biến động mới.</div>';
 
-  // 30 loại cá
   document.getElementById('fish30Grid').innerHTML = fishList.map(f => `
     <div class="border ${getTierCardStyle(f.tier)} rounded-xl p-2 space-y-0.5">
       <div class="flex items-center justify-between">
