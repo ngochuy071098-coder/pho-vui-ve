@@ -9,24 +9,23 @@ const io = new Server(server);
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Cấp 0 là khởi đầu (Phàm nhân nhập đạo), sau đó 15 cảnh giới tu luyện
 const REALMS = [
-  { level: 0, name: 'Phàm nhân nhập đạo', power: 0, expReq: 0 },
-  { level: 1, name: 'Luyện khí', power: 1, expReq: 100 },
-  { level: 2, name: 'Trúc cơ', power: 2, expReq: 260 },
-  { level: 3, name: 'Kim đan', power: 3, expReq: 520 },
-  { level: 4, name: 'Nguyên anh', power: 4, expReq: 920 },
-  { level: 5, name: 'Độ kiếp', power: 5, expReq: 1500 },
-  { level: 6, name: 'Hoá thần', power: 6, expReq: 2350 },
-  { level: 7, name: 'Hợp thể', power: 7, expReq: 3500 },
-  { level: 8, name: 'Đạo thừa', power: 8, expReq: 5000 },
-  { level: 9, name: 'Địa tiên', power: 9, expReq: 7000 },
-  { level: 10, name: 'Thái ất kim tiên', power: 10, expReq: 9600 },
-  { level: 11, name: 'Đại la kim tiên', power: 11, expReq: 13000 },
-  { level: 12, name: 'Thái cổ tiên', power: 12, expReq: 17200 },
-  { level: 13, name: 'Chuẩn đế', power: 13, expReq: 22400 },
-  { level: 14, name: 'Chuẩn thánh', power: 14, expReq: 28500 },
-  { level: 15, name: 'Đạo tổ', power: 15, expReq: 36000 }
+  { level: 0, name: 'Phàm nhân nhập đạo', power: 1, expReq: 0 },
+  { level: 1, name: 'Luyện khí', power: 2, expReq: 100 },
+  { level: 2, name: 'Trúc cơ', power: 3, expReq: 250 },
+  { level: 3, name: 'Kim đan', power: 4, expReq: 500 },
+  { level: 4, name: 'Nguyên anh', power: 5, expReq: 850 },
+  { level: 5, name: 'Độ kiếp', power: 6, expReq: 1350 },
+  { level: 6, name: 'Hoá thần', power: 7, expReq: 2000 },
+  { level: 7, name: 'Hợp thể', power: 8, expReq: 2900 },
+  { level: 8, name: 'Đạo thừa', power: 9, expReq: 4100 },
+  { level: 9, name: 'Địa tiên', power: 10, expReq: 5700 },
+  { level: 10, name: 'Thái ất kim tiên', power: 11, expReq: 7800 },
+  { level: 11, name: 'Đại la kim tiên', power: 12, expReq: 10500 },
+  { level: 12, name: 'Thái cổ tiên', power: 13, expReq: 14000 },
+  { level: 13, name: 'Chuẩn đế', power: 14, expReq: 18500 },
+  { level: 14, name: 'Chuẩn thánh', power: 15, expReq: 24500 },
+  { level: 15, name: 'Đạo tổ', power: 16, expReq: 32000 }
 ];
 
 const RODS = [
@@ -37,7 +36,6 @@ const RODS = [
     price: 0,
     rateBonus: 0.05,
     color: '#4ade80',
-    glowColor: '#86efac',
     material: 'Trúc xanh trăm năm.',
     ability: 'Câu cá linh cấp thấp tại linh tuyền, hồ nước.',
     trait: 'Nhẹ, dễ sử dụng, linh lực yếu.'
@@ -48,8 +46,7 @@ const RODS = [
     grade: 'Linh khí – Trung cấp',
     price: 1500,
     rateBonus: 0.12,
-    color: '#94a3b8',
-    glowColor: '#e2e8f0',
+    color: '#cbd5e1',
     material: 'Huyền thiết nghìn năm.',
     ability: 'Câu linh ngư, yêu ngư cấp thấp và trung cấp.',
     trait: 'Chịu được sức kéo của yêu thú dưới nước.'
@@ -60,8 +57,7 @@ const RODS = [
     grade: 'Bảo khí – Cao cấp',
     price: 6000,
     rateBonus: 0.22,
-    color: '#f97316',
-    glowColor: '#fdba74',
+    color: '#fb923c',
     material: 'Xương giao long kết hợp gân linh thú.',
     ability: 'Câu giao long, linh thú và dị chủng dưới biển sâu.',
     trait: 'Có thể tự hấp thu linh khí để tăng lực kéo.'
@@ -73,7 +69,6 @@ const RODS = [
     price: 22000,
     rateBonus: 0.35,
     color: '#38bdf8',
-    glowColor: '#bae6fd',
     material: 'Tiên ngọc, phượng hoàng vũ và thần kim.',
     ability: 'Câu linh vật trong tiên hồ, thậm chí câu được sinh linh vượt qua không gian.',
     trait: 'Tự động tìm kiếm linh vật có duyên với chủ nhân.'
@@ -85,7 +80,6 @@ const RODS = [
     price: 75000,
     rateBonus: 0.50,
     color: '#c084fc',
-    glowColor: '#f5d0fe',
     material: 'Hỗn độn bản nguyên, pháp tắc thời không.',
     ability: 'Câu linh hồn, cơ duyên, pháp bảo, tiên thú và sinh linh trong vạn giới.',
     trait: 'Có thể câu xuyên dòng sông thời gian và nhân quả.'
@@ -93,42 +87,43 @@ const RODS = [
 ];
 
 const DOJO_SPOTS = [
-  { id: 0, name: 'Bậc 1 · Thanh Tuyền Thạch Đài', tierLabel: 'Sơ Cảnh', rateBonus: 0.01 },
-  { id: 1, name: 'Bậc 2 · Hàn Ngọc Băng Đàm', tierLabel: 'Thanh U', rateBonus: 0.03 },
-  { id: 2, name: 'Bậc 3 · Huyền Hải San Hô Đài', tierLabel: 'Linh Huyền', rateBonus: 0.05 },
-  { id: 3, name: 'Bậc 4 · Vân Tiêu Kim Loan Đài', tierLabel: 'Thượng Tiên', rateBonus: 0.07 },
-  { id: 4, name: 'Bậc 5 · Vạn Đạo Liên Hoa Tiên Tọa', tierLabel: 'Chí Tôn Tiên Cảnh', rateBonus: 0.09 }
+  { id: 0, name: 'Bậc 1 • Thanh Tuyền Thạch Đài', tierLabel: 'Thanh Tuyền', rateBonus: 0.01 },
+  { id: 1, name: 'Bậc 2 • Hàn Ngọc Băng Đàm', tierLabel: 'Hàn Ngọc', rateBonus: 0.03 },
+  { id: 2, name: 'Bậc 3 • Huyền Hải San Hô Đài', tierLabel: 'Huyền Hải', rateBonus: 0.05 },
+  { id: 3, name: 'Bậc 4 • Vân Tiêu Kim Loan Đài', tierLabel: 'Kim Loan', rateBonus: 0.07 },
+  { id: 4, name: 'Bậc 5 • Vạn Đạo Liên Hoa Tiên Tọa', tierLabel: 'Chí Tôn Tiên Tọa', rateBonus: 0.09 }
 ];
 
 const OUTFITS = {
   male: [
-    { id: 'm1', label: 'Đạo bào thanh phong' },
-    { id: 'm2', label: 'Huyền giáp hộ thể' },
-    { id: 'm3', label: 'Tiên bào vân long' },
-    { id: 'm4', label: 'Hỗn độn chí tôn bào' },
-    { id: 'm5', label: 'Thái sơ kiếm tôn bào' },
-    { id: 'm6', label: 'Cửu thiên thần đế bào' }
+    { id: 'm1', label: 'Tử Kim Huyền Hoàng Bào' },
+    { id: 'm2', label: 'Huyết Chiến Thần Tướng Giáp' },
+    { id: 'm3', label: 'Thiên Dực Thanh Minh Tiên Y' },
+    { id: 'm4', label: 'Hỗn Độn Chí Tôn Đạo Bào' },
+    { id: 'm5', label: 'Thái Sơ Kiếm Tôn Bào' },
+    { id: 'm6', label: 'Cửu Thiên Thần Đế Bào' }
   ],
   female: [
-    { id: 'f1', label: 'Váy tiên lưu vân' },
-    { id: 'f2', label: 'Phượng vũ chiến y' },
-    { id: 'f3', label: 'Ngọc liên linh sam' },
-    { id: 'f4', label: 'Cửu thiên huyền nữ y' },
-    { id: 'f5', label: 'Băng phách nghê thường' },
-    { id: 'f6', label: 'Vạn đạo tiên hậu y' }
+    { id: 'f1', label: 'Thanh Ngọc Lưu Ly Sam' },
+    { id: 'f2', label: 'Tử Hà Kiếm Tiên Thường' },
+    { id: 'f3', label: 'Xích Lân Chiến Cơ Giáp' },
+    { id: 'f4', label: 'Băng Phách Nghê Thường Vũ' },
+    { id: 'f5', label: 'Hắc Dực Ma Tôn Tiên Y' },
+    { id: 'f6', label: 'Vạn Đạo Tiên Hậu Phượng Bào' }
   ]
 };
 
 const TECHNIQUES = [
+  // 6 công pháp tấn công theo cấp
   {
     id: 'bat_cuc_bang',
     name: 'Bát cực Băng',
     type: 'ATTACK',
     effectKey: 'ice',
-    minLevel: 1,
-    mpCost: 20,
+    minLevel: 0,
+    mpCost: 18,
     damage: 45,
-    dropChance: 4.5,
+    dropChance: 5.0,
     bannerText: '❄️ BÁT CỰC BĂNG — VẠN LÝ HÀN SƯƠNG PHONG THIÊN! ❄️'
   },
   {
@@ -136,10 +131,10 @@ const TECHNIQUES = [
     name: 'Bình địa chưởng',
     type: 'ATTACK',
     effectKey: 'earth',
-    minLevel: 3,
-    mpCost: 45,
+    minLevel: 2,
+    mpCost: 42,
     damage: 110,
-    dropChance: 3.0,
+    dropChance: 3.2,
     bannerText: '🌋 BÌNH ĐỊA CHƯỞNG — CHẤN PHÁ ĐẠI ĐỊA! 🌋'
   },
   {
@@ -147,10 +142,10 @@ const TECHNIQUES = [
     name: 'Tu la thần trảm',
     type: 'ATTACK',
     effectKey: 'slash',
-    minLevel: 5,
-    mpCost: 80,
+    minLevel: 4,
+    mpCost: 75,
     damage: 210,
-    dropChance: 2.0,
+    dropChance: 2.2,
     bannerText: '⚔️ TU LA THẦN TRẢM — MỘT ĐAO PHÂN SINH TỬ! ⚔️'
   },
   {
@@ -158,10 +153,10 @@ const TECHNIQUES = [
     name: 'Như lai thần chưởng',
     type: 'ATTACK',
     effectKey: 'buddha',
-    minLevel: 7,
-    mpCost: 130,
+    minLevel: 6,
+    mpCost: 120,
     damage: 360,
-    dropChance: 1.3,
+    dropChance: 1.5,
     bannerText: '🪷 NHƯ LAI THẦN CHƯỞNG — PHẬT QUANG PHỔ CHIẾU! 🪷'
   },
   {
@@ -169,10 +164,10 @@ const TECHNIQUES = [
     name: 'Tịch diệt kiếm quyết',
     type: 'ATTACK',
     effectKey: 'sword',
-    minLevel: 10,
-    mpCost: 200,
+    minLevel: 8,
+    mpCost: 185,
     damage: 620,
-    dropChance: 0.8,
+    dropChance: 0.9,
     bannerText: '⚡ TỊCH DIỆT KIẾM QUYẾT — VẠN KIẾM QUY TỊCH DIỆT! ⚡'
   },
   {
@@ -180,23 +175,24 @@ const TECHNIQUES = [
     name: 'Thiên đạo thần chỉ',
     type: 'ATTACK',
     effectKey: 'dao',
-    minLevel: 13,
-    mpCost: 300,
+    minLevel: 10,
+    mpCost: 270,
     damage: 1050,
-    dropChance: 0.4,
+    dropChance: 0.5,
     bannerText: '🌌 THIÊN ĐẠO THẦN CHỈ — MỘT CHỈ HÁO THIÊN ĐẠO! 🌌'
   },
-  // 4 bộ công pháp rơi hiếm, không yêu cầu cấp độ (minLevel: 0)
+
+  // 4 bộ công pháp hiếm không yêu cầu cấp độ
   {
     id: 'can_khon_dai_na_di',
     name: 'Càn khôn đại na di',
     type: 'ATTACK',
     effectKey: 'cosmos',
     minLevel: 0,
-    mpCost: 55,
-    damage: 190,
-    dropChance: 0.55,
-    bannerText: '🌀 CÀN KHÔN ĐẠI NA DI — ĐẢO LỘN CÀN KHÔN, DI CHUYỂN VẠN TƯỢNG! 🌀'
+    mpCost: 90,
+    damage: 320,
+    dropChance: 0.35,
+    bannerText: '🌀 CÀN KHÔN ĐẠI NA DI — ĐẢO LỘN CÀN KHÔN, NA DI VẠN PHÁP! 🌀'
   },
   {
     id: 'thien_hoa_tam_huyen_bien',
@@ -204,10 +200,10 @@ const TECHNIQUES = [
     type: 'ATTACK',
     effectKey: 'fire',
     minLevel: 0,
-    mpCost: 65,
-    damage: 235,
-    dropChance: 0.5,
-    bannerText: '🔥 THIÊN HOẢ TAM HUYỀN BIẾN — TAM TRÙNG HỎA DIỄM THIÊU ĐỐT CỬU TIÊU! 🔥'
+    mpCost: 105,
+    damage: 380,
+    dropChance: 0.32,
+    bannerText: '🔥 THIÊN HOẢ TAM HUYỀN BIẾN — TAM HUYỀN HỎA DIỄM THIÊU THIÊN! 🔥'
   },
   {
     id: 'xuan_thu_thien',
@@ -215,10 +211,10 @@ const TECHNIQUES = [
     type: 'ATTACK',
     effectKey: 'seasons',
     minLevel: 0,
-    mpCost: 50,
-    damage: 175,
-    dropChance: 0.6,
-    bannerText: '🍃 XUÂN THU THIỀN — XUÂN SANH THU DIỆT, TÂM CẢNH NHƯ THIỀN! 🍃'
+    mpCost: 85,
+    damage: 295,
+    dropChance: 0.38,
+    bannerText: '🍃 XUÂN THU THIỀN — XUÂN THU LUÂN CHUYỂN, TỊNH TÂM TRẢM VẠN VẬT! 🍃'
   },
   {
     id: 'dai_loi_bien',
@@ -226,17 +222,20 @@ const TECHNIQUES = [
     type: 'ATTACK',
     effectKey: 'lightning',
     minLevel: 0,
-    mpCost: 70,
-    damage: 250,
-    dropChance: 0.45,
-    bannerText: '⚡ ĐẠI LÔI BIẾN — VẠN LÔI QUY TỤ, LÔI ĐÌNH CHẤN HOÀN VŨ! ⚡'
+    mpCost: 115,
+    damage: 420,
+    dropChance: 0.3,
+    bannerText: '⚡ ĐẠI LÔI BIẾN — CỬU THIÊN LÔI ĐỘNG, VẠN LÔI QUY NHẤT! ⚡'
   },
+
+  // Phòng ngự 1 lần
   {
     id: 'tu_la_kim_than',
     name: 'Tu la kim thân',
     type: 'DEFENSE',
     effectKey: 'shield',
-    minLevel: 2,
+    oneTime: true,
+    minLevel: 0,
     mpCost: 45,
     damage: 0,
     dropChance: 2.5,
@@ -290,11 +289,23 @@ const players = {};
 const pendingCatches = {};
 let worldLogs = [];
 let skillEffectBanner = null;
-let visualEffects = []; // Hiệu ứng chiêu thức, sét độ kiếp, cá lên bờ
+let visualEffects = [];
 
 function pushLog(text) {
   worldLogs.unshift({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), text });
-  if (worldLogs.length > 18) worldLogs.pop();
+  if (worldLogs.length > 16) worldLogs.pop();
+}
+
+function addVisualEffect(fx) {
+  visualEffects.push({
+    id: 'fx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    createdAt: Date.now(),
+    durationMs: fx.durationMs || 2600,
+    ...fx
+  });
+  if (visualEffects.length > 24) {
+    visualEffects = visualEffects.slice(-24);
+  }
 }
 
 function triggerSkillBanner(casterName, text, durationMs = 4500) {
@@ -307,148 +318,136 @@ function triggerSkillBanner(casterName, text, durationMs = 4500) {
   };
 }
 
-function pushVisualEffect(fx) {
-  visualEffects.push({
-    id: 'fx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-    createdAt: Date.now(),
-    durationMs: fx.durationMs || 2600,
-    ...fx
-  });
-  if (visualEffects.length > 24) visualEffects.shift();
-}
-
-function getRealmIndexByExp(exp) {
-  let idx = 0;
+function getLevelByExp(exp) {
+  let lvl = 0;
   for (let i = 0; i < REALMS.length; i++) {
-    if ((exp || 0) >= REALMS[i].expReq) idx = i;
+    if ((exp || 0) >= REALMS[i].expReq) lvl = REALMS[i].level;
   }
-  return idx;
+  return lvl;
 }
 
-function getRealmByExp(exp) {
-  return REALMS[getRealmIndexByExp(exp)];
+function getRealmByLevel(level) {
+  return REALMS.find(r => r.level === level) || REALMS[0];
 }
 
 function getMaxHp(level) {
-  return 200 + Math.max(0, level) * 120;
+  return 200 + level * 120;
 }
 
 function getMaxMp(level) {
-  return 100 + Math.max(0, level) * 65;
+  return 100 + level * 65;
 }
 
-// Khi HP về 0: reset toàn bộ cấp độ về 0 (exp = 0, cấp 0)
-function resetAllLevelsOnHpZero(p, causeText = '') {
+function deductOneLevel(p, reasonText) {
+  const curLevel = getLevelByExp(p.exp || 0);
+  const nextLevel = Math.max(0, curLevel - 1);
+  p.exp = REALMS[nextLevel].expReq;
+  p.realmName = getRealmByLevel(nextLevel).name;
+  const maxHp = getMaxHp(nextLevel);
+  const maxMp = getMaxMp(nextLevel);
+  if (!p.isDead) {
+    p.hp = Math.max(20, Math.min(p.hp ?? maxHp, maxHp));
+    p.mp = Math.min(p.mp ?? maxMp, maxMp);
+  }
+  pushLog(`📉 ${p.name} bị trừ 1 cấp (xuống Cấp ${nextLevel} - ${p.realmName}) do ${reasonText}!`);
+  return nextLevel;
+}
+
+// Khi HP về 0: reset toàn bộ cấp độ về Cấp 0
+function resetAllLevelsToZero(p, causeText = '') {
   p.exp = 0;
   p.realmName = REALMS[0].name;
   p.hp = 0;
+  p.mp = 0;
   p.isDead = true;
   p.isAscensionTribulation = false;
   p.tuLaKimThanActive = false;
 
-  pushVisualEffect({
+  addVisualEffect({
     kind: 'lightning',
+    effectKey: 'lightning',
     targetPlayerId: p.id,
-    label: `⚡ THIÊN ĐẠO HẠ PHẠT — CẤP VỀ 0!`,
+    label: `☠️ ${p.name} THÂN TỬ ĐẠO TIÊU (VỀ CẤP 0)`,
     durationMs: 3200
   });
 
-  const deathBannerText = `${p.name} đạo hữu không tranh nổi với thiên đạo, âu cũng là số (Cấp đặt lại về 0)`;
+  const deathBannerText = `${p.name} đạo hữu không tranh nổi với thiên đạo, âu cũng là số — toàn bộ cấp độ reset về Cấp 0!`;
   triggerSkillBanner(p.name, deathBannerText, 5500);
-  pushLog(`☠️ ${deathBannerText}${causeText ? ' • ' + causeText : ''}!`);
-}
-
-function dropByLevels(p, levelsToDrop, causeText = '') {
-  const currentIdx = getRealmIndexByExp(p.exp || 0);
-  const nextIdx = Math.max(0, currentIdx - Math.max(1, levelsToDrop));
-  if (nextIdx === 0 && (p.exp || 0) < REALMS[1].expReq) {
-    p.exp = 0;
-  } else {
-    p.exp = nextIdx > 0 ? REALMS[nextIdx].expReq : 0;
-  }
-  p.realmName = REALMS[nextIdx].name;
-  const maxHp = getMaxHp(nextIdx);
-  const maxMp = getMaxMp(nextIdx);
-  p.hp = Math.max(0, Math.min(maxHp, p.hp || 0));
-  p.mp = Math.max(0, Math.min(maxMp, p.mp || 0));
-  if (p.hp <= 0) {
-    resetAllLevelsOnHpZero(p, causeText);
-  }
+  pushLog(`☠️ ${deathBannerText} (${causeText || 'HP về 0'}).`);
 }
 
 function syncVitals(p) {
-  const level = getRealmIndexByExp(p.exp || 0);
+  const level = getLevelByExp(p.exp || 0);
   const maxHp = getMaxHp(level);
   const maxMp = getMaxMp(level);
   if (typeof p.hp !== 'number') p.hp = maxHp;
   if (typeof p.mp !== 'number') p.mp = maxMp;
   p.hp = Math.max(0, Math.min(maxHp, p.hp));
   p.mp = Math.max(0, Math.min(maxMp, p.mp));
-
   if (p.hp <= 0 && !p.isDead) {
-    resetAllLevelsOnHpZero(p, 'HP cạn kiệt');
-  } else if (p.hp > 0 && p.isDead === undefined) {
-    p.isDead = false;
+    resetAllLevelsToZero(p, 'HP cạn kiệt');
   }
-
-  const updatedLevel = getRealmIndexByExp(p.exp || 0);
+  const finalLevel = getLevelByExp(p.exp || 0);
   return {
-    level: updatedLevel,
-    maxHp: getMaxHp(updatedLevel),
-    maxMp: getMaxMp(updatedLevel)
+    level: finalLevel,
+    maxHp: getMaxHp(finalLevel),
+    maxMp: getMaxMp(finalLevel)
   };
 }
 
 // Độ kiếp trên Đài Phi Thăng: 40% thành công, 40% thất bại trừ 400 linh khí, 20% thân tử đạo tiêu
-function processTribulationProgress(p) {
-  let workingIdx = getRealmIndexByExp(p.exp || 0);
-  while (workingIdx < REALMS.length - 1 && (p.exp || 0) >= REALMS[workingIdx + 1].expReq) {
-    const nextIdx = workingIdx + 1;
-    const nextRealm = REALMS[nextIdx];
-    p.isAscensionTribulation = true;
+function processAscensionTribulation(p) {
+  let curLevel = getLevelByExp(p.exp || 0);
+  while (curLevel < REALMS.length - 1) {
+    const nextRealm = REALMS[curLevel + 1];
+    if ((p.exp || 0) < nextRealm.expReq) break;
 
-    pushVisualEffect({
+    p.isAscensionTribulation = true;
+    addVisualEffect({
       kind: 'lightning',
+      effectKey: 'lightning',
+      casterPlayerId: p.id,
       targetPlayerId: p.id,
-      label: `⚡ ĐÀI PHI THĂNG ĐỘ KIẾP → CẤP ${nextRealm.level}!`,
-      durationMs: 3200
+      label: `⚡ ${p.name} ĐỘ KIẾP LÊN CẤP ${nextRealm.level} TRÊN ĐÀI PHI THĂNG!`,
+      durationMs: 3400
     });
 
     const roll = Math.random() * 100;
     if (roll < 40) {
-      // 40% thành công
-      workingIdx = nextIdx;
+      curLevel = nextRealm.level;
       p.realmName = nextRealm.name;
+      p.hp = getMaxHp(curLevel);
+      p.mp = getMaxMp(curLevel);
       p.isAscensionTribulation = false;
-      p.hp = getMaxHp(workingIdx);
-      p.mp = getMaxMp(workingIdx);
-      triggerSkillBanner(p.name, `⚡ ĐỘ KIẾP THÀNH CÔNG (40%) — ${p.name.toUpperCase()} BƯỚC LÊN CẤP ${nextRealm.level} (${nextRealm.name.toUpperCase()})! ⚡`);
-      pushLog(`⚡ ${p.name} đứng trên Đài Phi Thăng độ kiếp thành công (40%), đột phá lên **Cấp ${nextRealm.level} - ${nextRealm.name}**!`);
+      triggerSkillBanner(
+        p.name,
+        `⚡ ĐỘ KIẾP THÀNH CÔNG (40%) — ${p.name.toUpperCase()} ĐĂNG LÂM CẤP ${curLevel} (${nextRealm.name.toUpperCase()})! ⚡`
+      );
+      pushLog(`⚡ ${p.name} độ kiếp thành công (40%) trên Đài Phi Thăng, lên **Cấp ${curLevel} - ${nextRealm.name}**!`);
     } else if (roll < 80) {
-      // 40% thất bại và trừ 400 linh khí
       p.exp = Math.max(0, (p.exp || 0) - 400);
-      workingIdx = getRealmIndexByExp(p.exp);
-      p.realmName = REALMS[workingIdx].name;
+      curLevel = getLevelByExp(p.exp);
+      p.realmName = getRealmByLevel(curLevel).name;
       p.isAscensionTribulation = false;
-      p.hp = Math.max(25, Math.floor(getMaxHp(workingIdx) * 0.5));
-      triggerSkillBanner(p.name, `🌩️ ĐỘ KIẾP THẤT BẠI (40%) — ${p.name.toUpperCase()} BỊ TRỪ 400 LINH KHÍ! 🌩️`);
-      pushLog(`🌩️ ${p.name} trên Đài Phi Thăng độ kiếp thất bại (40%), bị trừ **400 linh khí** (còn ${p.exp} linh khí, Cấp ${workingIdx}).`);
+      triggerSkillBanner(
+        p.name,
+        `🌩️ ĐỘ KIẾP THẤT BẠI (40%) — ${p.name.toUpperCase()} BỊ TRỪ 400 LINH KHÍ! 🌩️`
+      );
+      pushLog(`🌩️ ${p.name} độ kiếp thất bại (40%) trên Đài Phi Thăng, bị trừ 400 linh khí (còn ${p.exp} linh khí, Cấp ${curLevel}).`);
       break;
     } else {
-      // 20% thân tử đạo tiêu -> HP = 0 và reset toàn bộ cấp độ về 0
-      p.isAscensionTribulation = false;
-      resetAllLevelsOnHpZero(p, 'Thiên kiếp độ kiếp 20% — thân tử đạo tiêu');
-      workingIdx = 0;
+      resetAllLevelsToZero(p, 'Độ kiếp thất bại 20% — thân tử đạo tiêu');
       break;
     }
   }
-  p.realmName = REALMS[workingIdx].name;
+  p.isAscensionTribulation = false;
+  p.realmName = getRealmByLevel(getLevelByExp(p.exp || 0)).name;
 }
 
 function getPlayerPower(p) {
-  const level = getRealmIndexByExp(p.exp || 0);
+  const level = getLevelByExp(p.exp || 0);
   const rodIdx = RODS.findIndex(r => r.id === p.rodId);
-  return level * 12 + (rodIdx >= 0 ? rodIdx * 4 : 0);
+  return level * 12 + 10 + (rodIdx >= 0 ? rodIdx * 3 : 0);
 }
 
 function getRodById(id) {
@@ -499,42 +498,36 @@ function maybeRollTechniqueDrop(p) {
 
 function awardFishToPlayer(p, fish) {
   p.coins += fish.price;
-  p.exp += fish.exp;
+  p.exp = (p.exp || 0) + fish.exp;
   p.fishCount = (p.fishCount || 0) + 1;
   p.lastCatch = fish;
   p.lastActionAt = Date.now();
-  processTribulationProgress(p);
+  processAscensionTribulation(p);
   const vitals = syncVitals(p);
   if (!p.isDead) {
     p.mp = Math.min(vitals.maxMp, p.mp + 15);
   }
 }
 
-function consumeTuLaKimThanIfActive(target, reasonText) {
-  if (target.tuLaKimThanActive) {
+function damagePlayer(target, amount, attackerName, options = {}) {
+  syncVitals(target);
+  if (!options.ignoreKimThan && target.tuLaKimThanActive) {
     target.tuLaKimThanActive = false;
     target.tuLaKimThanUsed = true;
-    pushVisualEffect({
-      kind: 'shield',
+    addVisualEffect({
+      kind: 'skill',
+      effectKey: 'shield',
       targetPlayerId: target.id,
-      label: '🛡️ KIM THÂN HÓA GIẢI',
+      label: `🛡️ ${target.name} KIM THÂN HÓA GIẢI!`,
       durationMs: 2200
     });
-    pushLog(`🛡️ **Tu la kim thân** của ${target.name} phát huy 1 lần duy nhất, hóa giải ${reasonText} (đã hết lượt bật)!`);
-    return true;
-  }
-  return false;
-}
-
-function damagePlayer(target, amount, attackerName) {
-  syncVitals(target);
-  if (consumeTuLaKimThanIfActive(target, `đòn tấn công từ ${attackerName}`)) {
+    pushLog(`🛡️ **Tu la kim thân** của ${target.name} hóa giải 1 đòn từ ${attackerName} (hết lượt bật)!`);
     return 0;
   }
   const actualDmg = Math.max(0, Math.floor(amount));
   target.hp = Math.max(0, (target.hp || 0) - actualDmg);
   if (target.hp <= 0) {
-    resetAllLevelsOnHpZero(target, `bị ${attackerName} đánh gục`);
+    resetAllLevelsToZero(target, `bị ${attackerName} đánh trọng thương`);
   }
   return actualDmg;
 }
@@ -542,15 +535,18 @@ function damagePlayer(target, amount, attackerName) {
 setInterval(() => {
   const now = Date.now();
   let changed = false;
+
   if (skillEffectBanner && now - skillEffectBanner.createdAt > (skillEffectBanner.durationMs || 4200)) {
     skillEffectBanner = null;
     changed = true;
   }
-  const beforeFx = visualEffects.length;
-  visualEffects = visualEffects.filter(fx => now - fx.createdAt <= (fx.durationMs || 2600));
-  if (visualEffects.length !== beforeFx) {
+
+  const prevFxCount = visualEffects.length;
+  visualEffects = visualEffects.filter(fx => now - fx.createdAt < (fx.durationMs || 2600));
+  if (visualEffects.length !== prevFxCount) {
     changed = true;
   }
+
   for (const [catchId, item] of Object.entries(pendingCatches)) {
     if (item.stolen) {
       delete pendingCatches[catchId];
@@ -561,12 +557,13 @@ setInterval(() => {
       const owner = players[item.ownerId];
       if (owner) {
         awardFishToPlayer(owner, item.fish);
-        pushLog(`🧺 ${owner.name} (Cấp ${getRealmIndexByExp(owner.exp)} - ${owner.realmName}) bỏ giỏ thành công ${item.fish.icon} ${item.fish.name} (+${item.fish.price.toLocaleString('vi-VN')} xu, +${item.fish.exp} linh khí).`);
+        pushLog(`🧺 ${owner.name} (Cấp ${getLevelByExp(owner.exp)} - ${owner.realmName}) bỏ giỏ thành công ${item.fish.icon} ${item.fish.name} (+${item.fish.price.toLocaleString('vi-VN')} xu, +${item.fish.exp} linh khí).`);
       }
       delete pendingCatches[catchId];
       changed = true;
     }
   }
+
   if (changed) {
     broadcastState();
   }
@@ -584,7 +581,7 @@ function getPublicState() {
   const enrichedPlayers = {};
   for (const [id, p] of Object.entries(players)) {
     const vitals = syncVitals(p);
-    const realm = getRealmByExp(p.exp || 0);
+    const realm = getRealmByLevel(vitals.level);
     enrichedPlayers[id] = {
       ...p,
       isAdmin: id === adminId,
@@ -627,9 +624,11 @@ io.on('connection', (socket) => {
     const cleanGender = gender === 'female' ? 'female' : 'male';
     const validOutfits = OUTFITS[cleanGender];
     const cleanOutfit = validOutfits.some(o => o.id === outfitId) ? outfitId : validOutfits[0].id;
+
     if (!adminId) {
       adminId = socket.id;
     }
+
     const occupiedSpots = new Set(Object.values(players).map(p => p.dojoSpot));
     let freeSpot = 0;
     for (const d of DOJO_SPOTS) {
@@ -638,6 +637,7 @@ io.on('connection', (socket) => {
         break;
       }
     }
+
     players[socket.id] = {
       id: socket.id,
       name: cleanName,
@@ -653,7 +653,7 @@ io.on('connection', (socket) => {
       tuLaKimThanActive: false,
       tuLaKimThanUsed: false,
       learnedTechs: ['bat_cuc_bang', 'tu_la_kim_than'],
-      stolenFromBy: {}, // Lưu số lần bị người chơi khác cướp cá
+      stolenFromBy: {},
       realmName: REALMS[0].name,
       rodId: 'thanh_truc',
       ownedRods: ['thanh_truc'],
@@ -662,6 +662,7 @@ io.on('connection', (socket) => {
       lastCatch: null,
       lastActionAt: Date.now()
     };
+
     pushLog(`✨ ${cleanName} (${cleanGender === 'male' ? 'Nam' : 'Nữ'}) bước vào Hồ Tiên Giới tại ${getDojoBySpot(freeSpot).name}!`);
     socket.emit('entered', { id: socket.id });
     broadcastState();
@@ -672,13 +673,10 @@ io.on('connection', (socket) => {
     if (!p || !p.isDead) return;
     p.exp = 0;
     p.realmName = REALMS[0].name;
-    const vitals = syncVitals(p);
     p.isDead = false;
-    p.isAscensionTribulation = false;
-    p.tuLaKimThanActive = false;
-    p.hp = vitals.maxHp;
-    p.mp = vitals.maxMp;
-    pushLog(`🌱 ${p.name} tụ linh tái sinh (Cấp ${vitals.level} - ${p.realmName}), hồi đầy HP & MP!`);
+    p.hp = getMaxHp(0);
+    p.mp = getMaxMp(0);
+    pushLog(`🌱 ${p.name} tụ linh tái sinh ở Cấp 0 (${p.realmName}), hồi đầy HP & MP!`);
     broadcastState();
   });
 
@@ -687,7 +685,7 @@ io.on('connection', (socket) => {
     const target = players[targetId];
     if (!target) return;
     target.exp = (target.exp || 0) + 500;
-    processTribulationProgress(target);
+    processAscensionTribulation(target);
     const vitals = syncVitals(target);
     if (!target.isDead) {
       target.hp = vitals.maxHp;
@@ -713,7 +711,8 @@ io.on('connection', (socket) => {
     p.exp -= expCost;
     const restoreAmount = Math.min(missingMp, 60);
     p.mp = Math.min(vitals.maxMp, p.mp + restoreAmount);
-    p.realmName = getRealmByExp(p.exp).name;
+    const newLevel = getLevelByExp(p.exp);
+    p.realmName = getRealmByLevel(newLevel).name;
     pushLog(`🔋 ${p.name} tiêu hao ${expCost} linh khí hồi phục +${restoreAmount} linh lực (MP: ${p.mp}/${vitals.maxMp}).`);
     broadcastState();
   });
@@ -721,7 +720,6 @@ io.on('connection', (socket) => {
   socket.on('activateTuLaKimThan', () => {
     const p = players[socket.id];
     if (!p || p.isDead) return;
-    const vitals = syncVitals(p);
     const tech = getTechById('tu_la_kim_than');
     if (!tech) return;
     if (!p.learnedTechs.includes('tu_la_kim_than')) {
@@ -734,11 +732,6 @@ io.on('connection', (socket) => {
       broadcastState();
       return;
     }
-    if (vitals.level < tech.minLevel) {
-      pushLog(`⛔ ${p.name} cần đạt cấp ${tech.minLevel} mới vận được Tu la kim thân!`);
-      broadcastState();
-      return;
-    }
     const cost = tech.mpCost || 45;
     if (p.mp < cost) {
       pushLog(`⚡ ${p.name} không đủ linh lực (cần ${cost} MP) để bật Tu la kim thân!`);
@@ -747,10 +740,12 @@ io.on('connection', (socket) => {
     }
     p.mp -= cost;
     p.tuLaKimThanActive = true;
-    pushVisualEffect({
-      kind: 'shield',
+    addVisualEffect({
+      kind: 'skill',
+      effectKey: 'shield',
+      casterPlayerId: p.id,
       targetPlayerId: p.id,
-      label: '🛡️ TU LA KIM THÂN BẬT',
+      label: `🛡️ ${p.name} BẬT TU LA KIM THÂN`,
       durationMs: 2400
     });
     triggerSkillBanner(p.name, `🛡️ ${p.name.toUpperCase()} BẬT TU LA KIM THÂN (CHỈ DÙNG 1 LẦN, -${cost} MP)! 🛡️`);
@@ -758,21 +753,19 @@ io.on('connection', (socket) => {
     broadcastState();
   });
 
-  // Đồ sát người chơi khác -> bị thiên đạo phản phệ, trừ 1 cấp hiện có
   socket.on('castAttackTechnique', ({ techId, targetId }) => {
     const caster = players[socket.id];
     if (!caster || caster.isDead) return;
     const casterVitals = syncVitals(caster);
     const tech = getTechById(techId);
     if (!tech || tech.type !== 'ATTACK') return;
-
     if (!caster.learnedTechs.includes(tech.id)) {
       pushLog(`📜 ${caster.name} chưa học công pháp ${tech.name}.`);
       broadcastState();
       return;
     }
     if (casterVitals.level < tech.minLevel) {
-      pushLog(`⛔ ${caster.name} cấp ${casterVitals.level} chưa đạt cấp ${tech.minLevel} để tung ${tech.name}!`);
+      pushLog(`⛔ ${caster.name} Cấp ${casterVitals.level} chưa đạt Cấp ${tech.minLevel} để tung ${tech.name}!`);
       broadcastState();
       return;
     }
@@ -783,125 +776,92 @@ io.on('connection', (socket) => {
     }
 
     caster.mp -= tech.mpCost;
+    const target = targetId && players[targetId] && targetId !== caster.id ? players[targetId] : null;
+
+    addVisualEffect({
+      kind: 'skill',
+      effectKey: tech.effectKey || 'slash',
+      casterPlayerId: caster.id,
+      targetPlayerId: target ? target.id : caster.id,
+      label: `${tech.name} (-${tech.damage} HP)`,
+      durationMs: 2600
+    });
     triggerSkillBanner(caster.name, `${tech.bannerText} (${caster.name})`);
 
-    const target = players[targetId];
-    if (target && target.id !== caster.id) {
-      pushVisualEffect({
-        kind: 'skill',
-        effectKey: tech.effectKey || 'slash',
-        casterPlayerId: caster.id,
-        targetPlayerId: target.id,
-        label: `💥 ${tech.name.toUpperCase()}`,
+    if (target) {
+      const dealt = damagePlayer(target, tech.damage, caster.name);
+      // Đồ sát người chơi khác: thiên đạo phản phệ trừ 1 cấp hiện có
+      const prevCasterLevel = getLevelByExp(caster.exp || 0);
+      const afterPenaltyLevel = deductOneLevel(caster, `đồ sát ${target.name} bằng ${tech.name}`);
+      addVisualEffect({
+        kind: 'lightning',
+        effectKey: 'lightning',
+        targetPlayerId: caster.id,
+        label: `⚡ THIÊN ĐẠO PHẢN PHỆ (-1 CẤP: ${prevCasterLevel} → ${afterPenaltyLevel})`,
         durationMs: 2800
       });
-
-      const dealt = damagePlayer(target, tech.damage, caster.name);
-
-      // Khi đồ sát 1 người: bị thiên đạo phản phệ, trừ 1 cấp hiện có
-      pushVisualEffect({
-        kind: 'lightning',
-        targetPlayerId: caster.id,
-        label: '⚡ THIÊN ĐẠO PHẢN PHỆ (-1 CẤP)',
-        durationMs: 3000
-      });
-      dropByLevels(caster, 1, `đồ sát ${target.name} bằng ${tech.name}`);
-      const afterCasterLevel = getRealmIndexByExp(caster.exp || 0);
       pushLog(
-        `⚡ ${caster.name} đồ sát ${target.name} bằng **${tech.name}** (gây ${dealt} HP) — bị **thiên đạo phản phệ trừ 1 cấp** (còn Cấp ${afterCasterLevel} - ${caster.realmName})!`
+        `💥 ${caster.name} tung **${tech.name}** đánh ${target.name} gây ${dealt} sát thương — đồng thời đồ sát bị thiên đạo phản phệ trừ 1 cấp (Cấp ${prevCasterLevel} → Cấp ${afterPenaltyLevel})!`
       );
     } else {
-      pushVisualEffect({
-        kind: 'skill',
-        effectKey: tech.effectKey || 'slash',
-        casterPlayerId: caster.id,
-        targetPlayerId: null,
-        label: `✨ ${tech.name.toUpperCase()}`,
-        durationMs: 2600
-      });
-      pushLog(`💥 ${caster.name} vận công tung **${tech.name}** (-${tech.mpCost} MP, uy lực ${tech.damage}) chấn động tiên hồ!`);
+      pushLog(`💥 ${caster.name} vận công tung **${tech.name}** (-${tech.mpCost} MP, uy lực ${tech.damage}) chấn động Hồ Tiên Giới!`);
     }
     broadcastState();
   });
 
-  // Tính năng "Ta chịu hết nổi rồi" -> nút "Ta muốn giết ngươi" (PK sòng phẳng)
+  // Quyết chiến thuần PK ("Ta chịu hết nổi rồi" -> "Ta muốn giết ngươi")
+  // Chỉ mở khi người chơi cấp thấp hơn bị đối thủ cấp cao hơn cướp từ 2 con cá trở lên
   socket.on('challengeKillRival', (rivalId) => {
     const challenger = players[socket.id];
     const rival = players[rivalId];
     if (!challenger || !rival || challenger.id === rival.id) return;
     if (challenger.isDead || rival.isDead) return;
 
-    const challengerLevel = getRealmIndexByExp(challenger.exp || 0);
-    const rivalLevel = getRealmIndexByExp(rival.exp || 0);
+    const cLevel = getLevelByExp(challenger.exp || 0);
+    const rLevel = getLevelByExp(rival.exp || 0);
     const stolenCount = (challenger.stolenFromBy && challenger.stolenFromBy[rival.id]) || 0;
 
-    // Chỉ cho PK khi người cấp thấp hơn bị cướp trên 5 con cá bởi người cao hơn
-    if (challengerLevel >= rivalLevel || rivalLevel <= challengerLevel) {
-      pushLog(`⛔ ${challenger.name} chỉ có thể dùng "Ta muốn giết ngươi" khi bản thân cấp thấp hơn và đối thủ cấp cao hơn!`);
-      broadcastState();
-      return;
-    }
-    if (stolenCount <= 5) {
-      pushLog(`⛔ ${challenger.name} mới bị ${rival.name} cướp ${stolenCount} con cá — cần bị cướp **trên 5 con cá** mới được bật PK sòng phẳng!`);
+    if (!(cLevel < rLevel && stolenCount >= 2)) {
+      pushLog(`⛔ Chưa đủ điều kiện thách đấu "Ta muốn giết ngươi" với ${rival.name} (cần cấp thấp hơn và bị cướp từ 2 con cá trở lên).`);
       broadcastState();
       return;
     }
 
-    // Bỏ toàn bộ giới hạn cấp công pháp, loại bỏ kim thân cả 2 bên, đánh nhau thuần PK
+    // Bỏ giới hạn cấp công pháp & loại bỏ kim thân, đánh thuần PK trên Tu Tiên Đài
     challenger.tuLaKimThanActive = false;
-    challenger.tuLaKimThanUsed = true;
     rival.tuLaKimThanActive = false;
-    rival.tuLaKimThanUsed = true;
 
-    const challengerCombatScore =
-      challengerLevel * 18 +
-      (challenger.hp || 0) * 0.25 +
-      (challenger.mp || 0) * 0.2 +
-      (challenger.learnedTechs?.length || 1) * 15 +
-      Math.random() * 60;
+    const cScore = getPlayerPower(challenger) + (challenger.hp || 0) * 0.25 + (challenger.mp || 0) * 0.15 + Math.random() * 45;
+    const rScore = getPlayerPower(rival) + (rival.hp || 0) * 0.25 + (rival.mp || 0) * 0.15 + Math.random() * 45;
 
-    const rivalCombatScore =
-      rivalLevel * 18 +
-      (rival.hp || 0) * 0.25 +
-      (rival.mp || 0) * 0.2 +
-      (rival.learnedTechs?.length || 1) * 15 +
-      Math.random() * 60;
+    const challengerWon = cScore >= rScore;
+    const winner = challengerWon ? challenger : rival;
+    const loser = challengerWon ? rival : challenger;
 
-    // Reset bộ đếm bị cướp của cặp này sau khi quyết chiến
+    challenger.mp = Math.max(0, Math.floor((challenger.mp || 0) * 0.5));
+    rival.mp = Math.max(0, Math.floor((rival.mp || 0) * 0.5));
     challenger.stolenFromBy[rival.id] = 0;
 
-    pushVisualEffect({
+    addVisualEffect({
       kind: 'skill',
-      effectKey: 'dao',
+      effectKey: 'sword',
       casterPlayerId: challenger.id,
       targetPlayerId: rival.id,
-      label: '⚔️ TA MUỐN GIẾT NGƯƠI — THUẦN PK!',
-      durationMs: 3400
+      label: `⚔️ TU TIÊN ĐÀI QUYẾT CHIẾN: ${winner.name} THẮNG!`,
+      durationMs: 3200
     });
 
-    if (challengerCombatScore >= rivalCombatScore) {
-      dropByLevels(rival, 1, `thua trận thuần PK "Ta muốn giết ngươi" trước ${challenger.name}`);
-      challenger.hp = Math.max(40, Math.floor(getMaxHp(challengerLevel) * 0.65));
-      triggerSkillBanner(
-        challenger.name,
-        `⚔️ "${challenger.name.toUpperCase()} — TA MUỐN GIẾT NGƯƠI!" THẮNG THUẦN PK, ${rival.name.toUpperCase()} BỊ TRỪ 1 CẤP! ⚔️`,
-        5200
-      );
-      pushLog(
-        `⚔️ **TA MUỐN GIẾT NGƯƠI**: ${challenger.name} (Cấp ${challengerLevel}) đánh bại ${rival.name} (Cấp ${rivalLevel}) trong trận thuần PK (bỏ giới hạn cấp công pháp, loại bỏ kim thân) — ${rival.name} bị **trừ 1 cấp**!`
-      );
-    } else {
-      dropByLevels(challenger, 1, `thua trận thuần PK "Ta muốn giết ngươi" trước ${rival.name}`);
-      rival.hp = Math.max(40, Math.floor(getMaxHp(rivalLevel) * 0.65));
-      triggerSkillBanner(
-        rival.name,
-        `⚔️ TRẬN PK "TA MUỐN GIẾT NGƯƠI" KẾT THÚC — ${challenger.name.toUpperCase()} THẤT BẠI BỊ TRỪ 1 CẤP! ⚔️`,
-        5200
-      );
-      pushLog(
-        `⚔️ **TA MUỐN GIẾT NGƯƠI**: ${challenger.name} (Cấp ${challengerLevel}) thất bại trước ${rival.name} (Cấp ${rivalLevel}) trong trận thuần PK — ${challenger.name} bị **trừ 1 cấp**!`
-      );
-    }
+    const loserPrevLevel = getLevelByExp(loser.exp || 0);
+    const loserNewLevel = deductOneLevel(loser, `thua trận quyết chiến "Ta muốn giết ngươi" trước ${winner.name}`);
+
+    triggerSkillBanner(
+      winner.name,
+      `⚔️ TU TIÊN ĐÀI — "${challenger.name.toUpperCase()}: TA MUỐN GIẾT NGƯƠI!" • ${winner.name.toUpperCase()} THẮNG, ${loser.name.toUpperCase()} -1 CẤP (${loserPrevLevel}→${loserNewLevel})! ⚔️`,
+      5200
+    );
+    pushLog(
+      `⚔️ Trên **Tu Tiên Đài**, ${challenger.name} hô "Ta muốn giết ngươi!" quyết đấu thuần PK với ${rival.name} (bỏ giới hạn cấp công pháp & kim thân). **${winner.name}** giành phần thắng; **${loser.name}** thua trận bị trừ 1 cấp (Cấp ${loserPrevLevel} → Cấp ${loserNewLevel})!`
+    );
     broadcastState();
   });
 
@@ -944,8 +904,9 @@ io.on('connection', (socket) => {
   socket.on('claimDojoSpot', (spotId) => {
     const p = players[socket.id];
     if (!p || p.isDead) return;
-    const dojo = getDojoBySpot(spotId);
+    const dojo = DOJO_SPOTS.find(d => d.id === spotId);
     if (!dojo) return;
+
     const myPower = getPlayerPower(p);
     const currentHolder = Object.values(players).find(other => other.id !== p.id && other.dojoSpot === dojo.id);
     if (currentHolder) {
@@ -961,11 +922,11 @@ io.on('connection', (socket) => {
       currentHolder.dojoSpot = altSpot;
       p.dojoSpot = dojo.id;
       p.lastActionAt = Date.now();
-      pushLog(`💥 ${p.name} đẩy ${currentHolder.name} giành lấy ${dojo.name} (+${Math.round(dojo.rateBonus * 100)}% tỉ lệ)!`);
+      pushLog(`💥 ${p.name} đẩy ${currentHolder.name} giành lấy **${dojo.name}** (+${Math.round(dojo.rateBonus * 100)}% tỉ lệ)!`);
     } else {
       p.dojoSpot = dojo.id;
       p.lastActionAt = Date.now();
-      pushLog(`🧘 ${p.name} an tọa tại ${dojo.name} (+${Math.round(dojo.rateBonus * 100)}% tỉ lệ).`);
+      pushLog(`🧘 ${p.name} ngồi vào **${dojo.name}** (+${Math.round(dojo.rateBonus * 100)}% tỉ lệ).`);
     }
     broadcastState();
   });
@@ -973,19 +934,26 @@ io.on('connection', (socket) => {
   socket.on('castLine', () => {
     const p = players[socket.id];
     if (!p || p.isDead) return;
+    if (p.dojoSpot === null || p.dojoSpot === undefined) {
+      p.dojoSpot = 0;
+    }
     const alreadyFishing = Object.values(pendingCatches).some(c => c.ownerId === p.id && !c.stolen);
     if (alreadyFishing) return;
+
+    const vitals = syncVitals(p);
+    const currentDojo = getDojoBySpot(p.dojoSpot);
     const fish = rollFishForPlayer(p);
     const droppedTech = maybeRollTechniqueDrop(p);
     const catchId = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
     const now = Date.now();
     p.lastActionAt = now;
 
-    pushVisualEffect({
-      kind: 'fish_cast',
+    addVisualEffect({
+      kind: 'catch',
+      effectKey: 'seasons',
+      casterPlayerId: p.id,
       targetPlayerId: p.id,
-      icon: fish.icon,
-      label: `${fish.icon} ${fish.name} LÊN BỜ!`,
+      label: `${fish.icon} ${fish.name} NHẢY LÊN!`,
       durationMs: 2400
     });
 
@@ -993,23 +961,30 @@ io.on('connection', (socket) => {
       catchId,
       ownerId: p.id,
       ownerName: p.name,
+      ownerLevel: vitals.level,
       ownerPower: getPlayerPower(p),
+      dojoId: currentDojo.id,
+      dojoName: currentDojo.name,
       fish,
       droppedTech,
       createdAt: now,
       expiresAt: now + 5000,
       stolen: false
     };
+
     if (droppedTech) {
-      triggerSkillBanner(p.name, `📜 CƠ DUYÊN CÂU ĐƯỢC CÔNG PHÁP: ${droppedTech.name.toUpperCase()} (YÊU CẦU CẤP ${droppedTech.minLevel})! 📜`);
-      pushLog(`📜 ${p.name} câu lên ${fish.icon} ${fish.name} kèm bí kíp công pháp **${droppedTech.name}** (Cấp ${droppedTech.minLevel})!`);
+      triggerSkillBanner(
+        p.name,
+        `📜 CƠ DUYÊN CÂU ĐƯỢC CÔNG PHÁP: ${droppedTech.name.toUpperCase()} (${droppedTech.minLevel === 0 ? 'KHÔNG CẦN CẤP' : 'CẤP ' + droppedTech.minLevel + '+'})! 📜`
+      );
+      pushLog(`📜 ${p.name} câu lên ${fish.icon} ${fish.name} tại ${currentDojo.name} kèm bí kíp **${droppedTech.name}**!`);
     } else {
-      pushLog(`🎣 ${p.name} kéo lên ${fish.icon} ${fish.name} bay lên không trung — 5 giây trước khi bỏ giỏ!`);
+      pushLog(`🎣 ${p.name} kéo lên ${fish.icon} ${fish.name} tại ${currentDojo.name} — 5 giây trước khi bỏ giỏ!`);
     }
     broadcastState();
   });
 
-  // Cướp cá: không cướp khi cùng cấp, tốn nhiều MP hơn
+  // Cướp cá: chỉ được cướp khi cấp của kẻ cướp lớn hơn cấp chủ cá, tốn nhiều MP hơn, không mất HP chủ cá
   socket.on('stealCatch', (catchId) => {
     const thief = players[socket.id];
     const targetCatch = pendingCatches[catchId];
@@ -1018,24 +993,21 @@ io.on('connection', (socket) => {
     if (Date.now() > targetCatch.expiresAt) return;
 
     const owner = players[targetCatch.ownerId];
+    if (!owner || owner.isDead) return;
+
     const thiefVitals = syncVitals(thief);
-    const ownerLevel = owner ? getRealmIndexByExp(owner.exp || 0) : 0;
+    const ownerVitals = syncVitals(owner);
 
-    // Không cướp cá khi cùng cấp hoặc cấp thấp hơn
-    if (thiefVitals.level <= ownerLevel) {
-      pushLog(`⛔ ${thief.name} (Cấp ${thiefVitals.level}) không thể cướp cá của ${targetCatch.ownerName} (Cấp ${ownerLevel}) — không cướp khi cùng cấp!`);
+    if (thiefVitals.level <= ownerVitals.level) {
+      pushLog(
+        `⛔ ${thief.name} (Cấp ${thiefVitals.level}) không thể cướp cá của ${owner.name} (Cấp ${ownerVitals.level}) vì cùng cấp hoặc thấp cấp hơn!`
+      );
       broadcastState();
       return;
     }
 
-    if (owner && consumeTuLaKimThanIfActive(owner, `cướp cá từ ${thief.name}`)) {
-      broadcastState();
-      return;
-    }
-
-    // Tốn nhiều MP hơn: cơ bản 40% maxMp, mỗi cấp hơn giảm 4% MP (tối thiểu 18% MP)
-    const levelAdvantage = thiefVitals.level - ownerLevel;
-    const mpLossPct = Math.max(18, 40 - (levelAdvantage - 1) * 4);
+    const levelDiff = thiefVitals.level - ownerVitals.level;
+    const mpLossPct = Math.max(18, 40 - (levelDiff - 1) * 4);
     const mpCost = Math.max(15, Math.floor(thiefVitals.maxMp * (mpLossPct / 100)));
 
     if (thief.mp < mpCost) {
@@ -1044,37 +1016,46 @@ io.on('connection', (socket) => {
       return;
     }
 
-    const thiefPower = getPlayerPower(thief);
-    if (thiefPower < targetCatch.ownerPower) {
-      thief.mp = Math.max(0, thief.mp - mpCost);
-      damagePlayer(thief, 35, targetCatch.ownerName);
-      pushLog(`🛡️ ${thief.name} cướp cá của ${targetCatch.ownerName} thất bại (-${mpCost} MP / ${mpLossPct}%, -35 HP)!`);
+    thief.mp = Math.max(0, thief.mp - mpCost);
+
+    addVisualEffect({
+      kind: 'skill',
+      effectKey: 'cosmos',
+      casterPlayerId: thief.id,
+      targetPlayerId: owner.id,
+      label: `🌀 CƯỚP ${targetCatch.fish.name} (-${mpCost} MP)`,
+      durationMs: 2500
+    });
+
+    if (owner.tuLaKimThanActive) {
+      owner.tuLaKimThanActive = false;
+      owner.tuLaKimThanUsed = true;
+      targetCatch.stolen = true;
+      delete pendingCatches[catchId];
+      awardFishToPlayer(owner, targetCatch.fish);
+      triggerSkillBanner(
+        owner.name,
+        `🛡️ ${owner.name.toUpperCase()} BẬT TU LA KIM THÂN (1 LẦN) CHẶN ĐỨNG CÚ CƯỚP CỦA ${thief.name.toUpperCase()}! 🛡️`
+      );
+      pushLog(
+        `🛡️ ${owner.name} kích hoạt **Tu la kim thân** (hết lượt bật) chống cú cướp của ${thief.name} (-${mpCost} MP) và giữ trọn ${targetCatch.fish.icon} ${targetCatch.fish.name}!`
+      );
       broadcastState();
       return;
     }
 
-    thief.mp = Math.max(0, thief.mp - mpCost);
     targetCatch.stolen = true;
     delete pendingCatches[catchId];
+    owner.stolenFromBy = owner.stolenFromBy || {};
+    owner.stolenFromBy[thief.id] = (owner.stolenFromBy[thief.id] || 0) + 1;
 
-    if (owner) {
-      owner.stolenFromBy = owner.stolenFromBy || {};
-      owner.stolenFromBy[thief.id] = (owner.stolenFromBy[thief.id] || 0) + 1;
-    }
-
-    // Người bị cướp KHÔNG mất HP
     awardFishToPlayer(thief, targetCatch.fish);
-    pushVisualEffect({
-      kind: 'skill',
-      effectKey: 'slash',
-      casterPlayerId: thief.id,
-      targetPlayerId: owner ? owner.id : null,
-      label: `⚔️ CƯỚP ${targetCatch.fish.icon} ${targetCatch.fish.name.toUpperCase()}!`,
-      durationMs: 2600
-    });
-    triggerSkillBanner(thief.name, `⚔️ "${targetCatch.ownerName} ĐẠO HỮU, VẬT NÀY CÓ CƠ DUYÊN VỚI TA!" ⚔️`);
+    triggerSkillBanner(
+      thief.name,
+      `⚔️ "${owner.name.toUpperCase()} ĐẠO HỮU, VẬT NÀY CÓ CƠ DUYÊN VỚI TA!" — CƯỚP THÀNH CÔNG (-${mpCost} MP)! ⚔️`
+    );
     pushLog(
-      `⚔️ ${thief.name} (Cấp ${thiefVitals.level}) cướp thành công ${targetCatch.fish.icon} ${targetCatch.fish.name} từ ${targetCatch.ownerName} (Cấp ${ownerLevel}) — tốn ${mpCost} MP (${mpLossPct}%), ${targetCatch.ownerName} không mất HP!`
+      `⚔️ ${thief.name} (Cấp ${thiefVitals.level}, -${mpCost} MP) cướp thành công ${targetCatch.fish.icon} ${targetCatch.fish.name} từ ${owner.name} (Cấp ${ownerVitals.level}, bị cướp lần ${owner.stolenFromBy[thief.id]}, không mất HP)!`
     );
     broadcastState();
   });
@@ -1094,5 +1075,5 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
-  console.log(`Game Hồ Tiên Giới chạy tại cổng ${PORT}`);
+  console.log(`Game Câu Cá Tu Tiên chạy tại cổng ${PORT}`);
 });
