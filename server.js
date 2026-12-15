@@ -139,10 +139,13 @@ const PICKAXES = [
 const OUTFITS = [
   { id: 'o1', name: 'Thanh Vân Đệ Tử Bào', price: 0, color: '#0f766e', trim: '#99f6e4', aura: false, desc: 'Đạo bào thanh nhã nhập môn' },
   { id: 'o2', name: 'Bạch Y Kiếm Khách Thường', price: 500, color: '#f8fafc', trim: '#ef4444', aura: false, desc: 'Bạch y tiêu sái lưng đeo kiếm' },
-  { id: 'o3', name: 'Tử Hà Tiên Tử Sa Y', price: 1200, color: '#7e22ce', trim: '#f5d0fe', aura: true, desc: 'Tiên y tím lụa là bồng bềnh' },
-  { id: 'o4', name: 'Thiên Dực Thần Quan Bào', price: 3500, color: '#1d4ed8', trim: '#bae6fd', aura: true, desc: 'Trang phục có đôi cánh thần quang' },
-  { id: 'o5', name: 'Cửu Vĩ Hồ Tiên Y', price: 8000, color: '#e11d48', trim: '#fde047', aura: true, desc: 'Hồng y rực rỡ mang linh khí cửu vĩ' },
-  { id: 'o6', name: 'Hỗn Độn Hổ Tướng Đế Bào', price: 20000, color: '#b45309', trim: '#fef08a', aura: true, desc: 'Hoàng kim đế bào uy chấn bát hoang' }
+  { id: 'o3', name: 'Hắc Phong Kiếm Tôn Bào', price: 900, color: '#1e293b', trim: '#64748b', aura: false, desc: 'Hắc bào lạnh lẽo mang sát khí kiếm đạo' },
+  { id: 'o4', name: 'Thanh Liên Kiếm Tiên Thường', price: 1400, color: '#15803d', trim: '#bbf7d0', aura: true, desc: 'Thanh sam ngọc bội thanh thoát xuất trần' },
+  { id: 'o5', name: 'Tử Tiêu Đạo Tôn Cẩm Y', price: 2200, color: '#7e22ce', trim: '#f5d0fe', aura: true, desc: 'Tử bào hoa văn lộng lẫy ngưng tụ đạo vận' },
+  { id: 'o6', name: 'Hỏa Lân Chiến Thần Giáp', price: 3500, color: '#991b1b', trim: '#fbbf24', aura: true, desc: 'Chiến giáp hỏa diễm uy quyền vô song' },
+  { id: 'o7', name: 'Thiên Dực Thần Quan Bào', price: 6000, color: '#1d4ed8', trim: '#bae6fd', aura: true, desc: 'Thần bào cánh trắng ngự phong cửu thiên' },
+  { id: 'o8', name: 'Cửu Vĩ Hồ Tiên Y', price: 10000, color: '#e11d48', trim: '#fde047', aura: true, desc: 'Hồng y rực rỡ mang linh khí cửu vĩ' },
+  { id: 'o9', name: 'Hỗn Độn Hổ Tướng Đế Bào', price: 22000, color: '#b45309', trim: '#fef08a', aura: true, desc: 'Hoàng kim đế bào ngự linh thú trấn sơn' }
 ];
 
 const REALMS = Array.from({ length: 16 }, (_, i) => {
@@ -418,7 +421,40 @@ io.on('connection', (socket) => {
     }
     io.emit('stateUpdate', getPublicState());
   });
+socket.on('castTechniqueSkill', ({ slotIdx, targetId }) => {
+    const caster = players[socket.id];
+    if (!caster || caster.isDead || (slotIdx !== 0 && slotIdx !== 1)) return;
+    const techId = caster.equippedTechs[slotIdx];
+    const tech = TECHNIQUES.find(t => t.id === techId);
+    if (!tech) return;
 
+    const mpCost = 10 + tech.tierIdx * 5;
+    if ((caster.mp || 0) < mpCost) return;
+    caster.mp -= mpCost;
+
+    const healExp = Math.round(tech.expPerSec * 4);
+    const healHp = Math.round(25 + tech.rank * 8);
+    caster.exp += healExp;
+    caster.hp = Math.min(caster.maxHp, caster.hp + healHp);
+
+    const target = players[targetId];
+    if (target && !target.isDead && target.id !== caster.id) {
+      const dmg = Math.max(10, Math.round(tech.powerBonus * 0.45 - target.powerScore * 0.05));
+      target.hp = Math.max(0, target.hp - dmg);
+      triggerBanner(`📜 ${caster.name} vận [${tech.name}] -> +${healExp} Linh khí, đánh ${target.name} mất ${dmg} HP!`);
+      addLog(`📜 ${caster.name} thi triển công pháp [${tech.name}] gây ${dmg} sát thương cho ${target.name}!`);
+      if (target.hp <= 0) {
+        target.isDead = true;
+        addLog(`💀 ${target.name} gục ngã trước công pháp [${tech.name}] của ${caster.name}!`);
+      }
+    } else {
+      triggerBanner(`📜 ${caster.name} vận chuyển [${tech.name}] (${tech.tierName}) -> +${healExp} Linh khí, +${healHp} HP!`);
+      addLog(`🧘 ${caster.name} đả tọa vận [${tech.name}], hấp thu thêm +${healExp} Linh khí.`);
+    }
+
+    recalcPlayerStats(caster);
+    io.emit('stateUpdate', getPublicState());
+  });
   // ĐỘ KIẾP PHI THĂNG TRÊN ĐÀI TRUNG TÂM
   socket.on('triggerAscension', () => {
     const p = players[socket.id];
