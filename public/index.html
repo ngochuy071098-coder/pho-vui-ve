@@ -133,4 +133,95 @@
           <div class="font-black text-sky-300">🛡️ Bùa hộ đạo • 90.000</div>
           <div class="text-[11px] text-stone-300 leading-snug">Bảo vệ không bị tấn công bởi bất kỳ vật phẩm nào.</div>
           <div class="flex items-center justify-between gap-1 pt-1">
-            <button id="buyWardBtn" onclick="buyItem('ward_charm')" class="px
+            <button id="buyWardBtn" onclick="buyItem('ward_charm')" class="px-2 py-1 rounded-lg bg-amber-500 text-stone-950 font-black text-[11px] disabled:opacity-40">Mua</button>
+            <button id="useWardBtn" onclick="useItem('ward_charm')" class="px-2 py-1 rounded-lg bg-sky-600 text-white font-black text-[11px] disabled:opacity-40">Dùng (<span id="cnt-ward">0</span>)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BẢNG ĐIỀU KHIỂN ADMIN / NHÀ CÁI -->
+    <section id="dealerPanel" class="hidden bg-amber-950/50 border-2 border-amber-500/60 rounded-2xl p-3.5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-black uppercase text-amber-300">👑 Bảng Admin Nhà Cái</span>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="randomizeAllFates()"
+            class="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-xs shadow">
+            ✨ Quay ngẫu nhiên cả bàn
+          </button>
+          <button id="openDiceBtn" onclick="openDice()"
+            class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs shadow">
+            🎲 XỔ NGAY
+          </button>
+          <button id="newRoundBtn" onclick="newRound()"
+            class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow">
+            🔄 VÁN MỚI NGAY
+          </button>
+        </div>
+      </div>
+
+      <!-- HÀNG CHỜ ADMIN DUYỆT +10.000 XU -->
+      <div class="bg-stone-900/90 rounded-xl p-2.5 border border-amber-500/30 space-y-2">
+        <div class="text-xs font-bold text-amber-200">📩 Yêu cầu nạp +10.000 xu chờ duyệt:</div>
+        <div id="pendingRefillsList" class="text-xs text-stone-400">Không có yêu cầu nào đang chờ.</div>
+      </div>
+
+      <!-- CẤU HÌNH MỨC CƯỢC TỐI ĐA & TỈ LỆ -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="bg-stone-900/80 rounded-xl p-2.5 border border-stone-800 space-y-2">
+          <div>
+            <label class="block font-bold text-stone-300 mb-1">Mức cược tối đa / ô (xu)</label>
+            <input id="maxBetInput" type="number" step="1000" min="100" max="500000000" value="500000"
+              class="w-full px-2.5 py-1.5 rounded-lg bg-stone-800 border border-stone-700 text-amber-300 font-black" />
+          </div>
+          <div>
+            <label class="block font-bold text-stone-300 mb-1">Hệ số trả thưởng thắng (vd: 1, 1.5, 2)</label>
+            <div class="flex items-center gap-2">
+              <input id="payoutMultiplierInput" type="number" step="0.1" min="0.1" max="50" value="1"
+                class="w-24 px-2.5 py-1.5 rounded-lg bg-stone-800 border border-stone-700 text-amber-300 font-black" />
+              <button onclick="saveOdds()" class="px-3 py-1.5 rounded-lg bg-amber-500 text-stone-950 font-black">Lưu cài đặt</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-stone-900/80 rounded-xl p-2.5 border border-stone-800">
+          <div class="font-bold text-stone-300 mb-1.5">Tỉ lệ xuất hiện từng mặt (mặc định 100)</div>
+          <div class="grid grid-cols-3 gap-1.5" id="weightInputs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KHU VỰC XÚC XẮC & TỈ LỆ HIỆN TẠI -->
+    <section class="bg-stone-900 border border-stone-800 rounded-2xl p-4 text-center space-y-2">
+      <div id="diceRow" class="flex items-center justify-center gap-3 py-1 min-h-[68px]"></div>
+      <div id="diceCaption" class="text-xs font-bold text-amber-300">Đang nhận cược (15s)...</div>
+      <div id="currentOddsInfo" class="text-[11px] text-stone-400">Chu kỳ 15s đặt cược / 15s mở bát • Mốc Thần bài: 1.000.000 xu</div>
+      <div id="roundSummaryBox" class="text-xs text-emerald-300 space-y-1 pt-1"></div>
+      <div id="actionLogsBox" class="text-[11px] text-amber-200/90 bg-stone-950/70 rounded-xl p-2 text-left space-y-1 border border-stone-800/80"></div>
+    </section>
+
+    <!-- PHỈNH TIỀN VIỆT NAM ĐẶT CƯỢC & THEO CƯỢC TẤT CẢ -->
+    <div id="vnBanknotesStrip" class="flex flex-wrap items-center justify-center gap-2"></div>
+
+    <div class="flex flex-wrap items-center justify-center gap-2">
+      <button onclick="selectChip(10000)" class="chip-btn px-3 py-1.5 rounded-xl bg-stone-800 border border-stone-700 text-xs font-black ring-2 ring-amber-400">10.000</button>
+      <button onclick="selectChip(50000)" class="chip-btn px-3 py-1.5 rounded-xl bg-stone-800 border border-stone-700 text-xs font-black">50.000</button>
+      <button onclick="selectChip(100000)" class="chip-btn px-3 py-1.5 rounded-xl bg-stone-800 border border-stone-700 text-xs font-black">100.000</button>
+      <button onclick="selectChip(500000)" class="chip-btn px-3 py-1.5 rounded-xl bg-stone-800 border border-stone-700 text-xs font-black">500.000</button>
+      <button id="followAllBtn" onclick="followAllBets()"
+        class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow disabled:opacity-45">
+        🤝 Theo cược tất cả
+      </button>
+      <button onclick="clearMyBets()" class="px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-rose-900/60 border border-stone-700 text-xs font-bold text-rose-300">
+        Xóa cược
+      </button>
+    </div>
+
+    <!-- BÀN 6 Ô BẦU CUA -->
+    <section id="boardGrid" class="grid grid-cols-3 gap-2.5"></section>
+
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
