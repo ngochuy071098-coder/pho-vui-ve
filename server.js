@@ -34,6 +34,7 @@ const RODS = [
     grade: 'Phàm phẩm – Cấp thấp',
     price: 0,
     rateBonus: 0.05,
+    color: '#4ade80',
     material: 'Trúc xanh trăm năm.',
     ability: 'Câu cá linh cấp thấp tại linh tuyền, hồ nước.',
     trait: 'Nhẹ, dễ sử dụng, linh lực yếu.'
@@ -44,6 +45,7 @@ const RODS = [
     grade: 'Linh khí – Trung cấp',
     price: 1500,
     rateBonus: 0.12,
+    color: '#94a3b8',
     material: 'Huyền thiết nghìn năm.',
     ability: 'Câu linh ngư, yêu ngư cấp thấp và trung cấp.',
     trait: 'Chịu được sức kéo của yêu thú dưới nước.'
@@ -54,6 +56,7 @@ const RODS = [
     grade: 'Bảo khí – Cao cấp',
     price: 6000,
     rateBonus: 0.22,
+    color: '#f97316',
     material: 'Xương giao long kết hợp gân linh thú.',
     ability: 'Câu giao long, linh thú và dị chủng dưới biển sâu.',
     trait: 'Có thể tự hấp thu linh khí để tăng lực kéo.'
@@ -64,6 +67,7 @@ const RODS = [
     grade: 'Thần khí – Cực phẩm',
     price: 22000,
     rateBonus: 0.35,
+    color: '#38bdf8',
     material: 'Tiên ngọc, phượng hoàng vũ và thần kim.',
     ability: 'Câu linh vật trong tiên hồ, thậm chí câu được sinh linh vượt qua không gian.',
     trait: 'Tự động tìm kiếm linh vật có duyên với chủ nhân.'
@@ -74,6 +78,7 @@ const RODS = [
     grade: 'Tiên thiên chí bảo – Tối thượng',
     price: 75000,
     rateBonus: 0.50,
+    color: '#c084fc',
     material: 'Hỗn độn bản nguyên, pháp tắc thời không.',
     ability: 'Câu linh hồn, cơ duyên, pháp bảo, tiên thú và sinh linh trong vạn giới.',
     trait: 'Có thể câu xuyên dòng sông thời gian và nhân quả.'
@@ -101,49 +106,49 @@ const OUTFITS = {
   ]
 };
 
-// 30 loại cá từ 100 đến Jackpot 100.000, tỉ lệ từ 50% đến 0.01%
 const FISH_30 = [
-  { id: 1, name: 'Cá Suối Thanh Thủy', price: 100, chance: 50.0, exp: 12, icon: '🐟' },
-  { id: 2, name: 'Cá Cơm Linh Vụ', price: 120, chance: 14.0, exp: 14, icon: '🐠' },
-  { id: 3, name: 'Cá Bống Đá Ngọc', price: 150, chance: 9.0, exp: 16, icon: '🐡' },
-  { id: 4, name: 'Cá Chép Vàng Vảy', price: 200, chance: 6.5, exp: 20, icon: '🎏' },
-  { id: 5, name: 'Cá Rô Thanh Linh', price: 250, chance: 4.8, exp: 24, icon: '🐟' },
-  { id: 6, name: 'Cá Trạch Bùn Huyền', price: 320, chance: 3.5, exp: 28, icon: '🐍' },
-  { id: 7, name: 'Cá Diếc Ngân Quang', price: 400, chance: 2.6, exp: 32, icon: '🐠' },
-  { id: 8, name: 'Cá Chày Sương Mù', price: 500, chance: 2.0, exp: 38, icon: '🐟' },
-  { id: 9, name: 'Cá Nheo Trầm Thủy', price: 650, chance: 1.5, exp: 44, icon: '🦈' },
-  { id: 10, name: 'Cá Trắm Cỏ Linh Diệp', price: 800, chance: 1.15, exp: 52, icon: '🐟' },
-  { id: 11, name: 'Cá Lóc Xích Hỏa', price: 1000, chance: 0.9, exp: 60, icon: '🔥' },
-  { id: 12, name: 'Cá Mè Hoa Vân', price: 1300, chance: 0.7, exp: 72, icon: '🐠' },
-  { id: 13, name: 'Cá Chép Hóa Long Non', price: 1700, chance: 0.55, exp: 85, icon: '🐉' },
-  { id: 14, name: 'Linh Ngư Bích Thủy', price: 2200, chance: 0.42, exp: 100, icon: '💎' },
-  { id: 15, name: 'Yêu Ngư Thiết Giáp', price: 2800, chance: 0.32, exp: 120, icon: '🛡️' },
-  { id: 16, name: 'Cá Kiếm Hàn Băng', price: 3600, chance: 0.25, exp: 145, icon: '❄️' },
-  { id: 17, name: 'Linh Thú Ba Đuôi Ngư', price: 4600, chance: 0.2, exp: 175, icon: '🦊' },
-  { id: 18, name: 'Cá Mập Hắc Diệm', price: 6000, chance: 0.16, exp: 210, icon: '🦈' },
-  { id: 19, name: 'Dị Chủng Lôi Điện Ngư', price: 8000, chance: 0.13, exp: 255, icon: '⚡' },
-  { id: 20, name: 'Giao Long Thủy Quái', price: 10500, chance: 0.1, exp: 310, icon: '🐲' },
-  { id: 21, name: 'Tiên Hồ Linh Cá', price: 14000, chance: 0.08, exp: 380, icon: '🪷' },
-  { id: 22, name: 'Phượng Vũ Hải Ngư', price: 18500, chance: 0.065, exp: 460, icon: '🦚' },
-  { id: 23, name: 'Thần Kim Cự Kình', price: 24000, chance: 0.05, exp: 560, icon: '🐋' },
-  { id: 24, name: 'Huyền Âm Cửu U Ngư', price: 31000, chance: 0.04, exp: 680, icon: '🌑' },
-  { id: 25, name: 'Thái Dương Kim Ô Ngư', price: 40000, chance: 0.032, exp: 820, icon: '☀️' },
-  { id: 26, name: 'Không Gian Liệt Ngư', price: 52000, chance: 0.025, exp: 1000, icon: '🌌' },
-  { id: 27, name: 'Nhân Quả Thiên Tôn Ngư', price: 66000, chance: 0.02, exp: 1250, icon: '⏳' },
-  { id: 28, name: 'Vạn Đạo Tiên Thú Ngư', price: 80000, chance: 0.015, exp: 1550, icon: '👑' },
-  { id: 29, name: 'Hỗn Độn Nguyên Thai Ngư', price: 90000, chance: 0.012, exp: 1900, icon: '🌀' },
+  { id: 1, name: 'Cá Suối Thanh Thủy', price: 100, chance: 50.0, exp: 12, icon: '🐟', tier: 'common' },
+  { id: 2, name: 'Cá Cơm Linh Vụ', price: 120, chance: 14.0, exp: 14, icon: '🐠', tier: 'common' },
+  { id: 3, name: 'Cá Bống Đá Ngọc', price: 150, chance: 9.0, exp: 16, icon: '🐡', tier: 'common' },
+  { id: 4, name: 'Cá Chép Vàng Vảy', price: 200, chance: 6.5, exp: 20, icon: '🎏', tier: 'common' },
+  { id: 5, name: 'Cá Rô Thanh Linh', price: 250, chance: 4.8, exp: 24, icon: '🐟', tier: 'common' },
+  { id: 6, name: 'Cá Trạch Bùn Huyền', price: 320, chance: 3.5, exp: 28, icon: '🐍', tier: 'common' },
+  { id: 7, name: 'Cá Diếc Ngân Quang', price: 400, chance: 2.6, exp: 32, icon: '🐠', tier: 'common' },
+  { id: 8, name: 'Cá Chày Sương Mù', price: 500, chance: 2.0, exp: 38, icon: '🐟', tier: 'common' },
+  { id: 9, name: 'Cá Nheo Trầm Thủy', price: 650, chance: 1.5, exp: 44, icon: '🦈', tier: 'common' },
+  { id: 10, name: 'Cá Trắm Cỏ Linh Diệp', price: 800, chance: 1.15, exp: 52, icon: '🐟', tier: 'common' },
+  { id: 11, name: 'Cá Lóc Xích Hỏa', price: 1000, chance: 0.9, exp: 60, icon: '🔥', tier: 'rare' },
+  { id: 12, name: 'Cá Mè Hoa Vân', price: 1300, chance: 0.7, exp: 72, icon: '🐠', tier: 'rare' },
+  { id: 13, name: 'Cá Chép Hóa Long Non', price: 1700, chance: 0.55, exp: 85, icon: '🐉', tier: 'rare' },
+  { id: 14, name: 'Linh Ngư Bích Thủy', price: 2200, chance: 0.42, exp: 100, icon: '💎', tier: 'rare' },
+  { id: 15, name: 'Yêu Ngư Thiết Giáp', price: 2800, chance: 0.32, exp: 120, icon: '🛡️', tier: 'rare' },
+  { id: 16, name: 'Cá Kiếm Hàn Băng', price: 3600, chance: 0.25, exp: 145, icon: '❄️', tier: 'rare' },
+  { id: 17, name: 'Linh Thú Ba Đuôi Ngư', price: 4600, chance: 0.2, exp: 175, icon: '🦊', tier: 'rare' },
+  { id: 18, name: 'Cá Mập Hắc Diệm', price: 6000, chance: 0.16, exp: 210, icon: '🦈', tier: 'rare' },
+  { id: 19, name: 'Dị Chủng Lôi Điện Ngư', price: 8000, chance: 0.13, exp: 255, icon: '⚡', tier: 'rare' },
+  { id: 20, name: 'Giao Long Thủy Quái', price: 10500, chance: 0.1, exp: 310, icon: '🐲', tier: 'rare' },
+  { id: 21, name: 'Tiên Hồ Linh Cá', price: 14000, chance: 0.08, exp: 380, icon: '🪷', tier: 'mythic' },
+  { id: 22, name: 'Phượng Vũ Hải Ngư', price: 18500, chance: 0.065, exp: 460, icon: '🦚', tier: 'mythic' },
+  { id: 23, name: 'Thần Kim Cự Kình', price: 24000, chance: 0.05, exp: 560, icon: '🐋', tier: 'mythic' },
+  { id: 24, name: 'Huyền Âm Cửu U Ngư', price: 31000, chance: 0.04, exp: 680, icon: '🌑', tier: 'mythic' },
+  { id: 25, name: 'Thái Dương Kim Ô Ngư', price: 40000, chance: 0.032, exp: 820, icon: '☀️', tier: 'mythic' },
+  { id: 26, name: 'Không Gian Liệt Ngư', price: 52000, chance: 0.025, exp: 1000, icon: '🌌', tier: 'mythic' },
+  { id: 27, name: 'Nhân Quả Thiên Tôn Ngư', price: 66000, chance: 0.02, exp: 1250, icon: '⏳', tier: 'mythic' },
+  { id: 28, name: 'Vạn Đạo Tiên Thú Ngư', price: 80000, chance: 0.015, exp: 1550, icon: '👑', tier: 'mythic' },
+  { id: 29, name: 'Hỗn Độn Nguyên Thai Ngư', price: 90000, chance: 0.012, exp: 1900, icon: '🌀', tier: 'mythic' },
   {
     id: 30,
     name: 'Chí Tôn Hỗn Độn Linh Ngư (JACKPOT)',
     price: 100000,
     chance: 0.01,
     exp: 2500,
-    icon: '🏆'
+    icon: '🏆',
+    tier: 'jackpot'
   }
 ];
 
-const players = {}; // socketId -> player object
-const pendingCatches = {}; // catchId -> { catchId, ownerId, ownerName, ownerPower, fish, expiresAt, stolen }
+const players = {};
+const pendingCatches = {};
 let worldLogs = [];
 
 function pushLog(text) {
@@ -178,7 +183,6 @@ function rollFishForPlayer(p) {
   const dojo = getDojoBySpot(p.dojoSpot);
   const bonusRate = rod.rateBonus + dojo.rateBonus;
 
-  // Tăng tỉ lệ các cá hiếm theo bonusRate của cần câu & đạo tràng
   const weighted = FISH_30.map((f, idx) => {
     const rarityBoost = idx >= 10 ? (1 + bonusRate * 3.5) : (1 + bonusRate);
     return {
@@ -201,11 +205,11 @@ function awardFishToPlayer(p, fish) {
   p.exp += fish.exp;
   p.fishCount = (p.fishCount || 0) + 1;
   p.lastCatch = fish;
+  p.lastActionAt = Date.now();
   const newRealm = getRealmByExp(p.exp);
   p.realmName = newRealm.name;
 }
 
-// Xử lý tự động bỏ giỏ sau 5 giây nếu không bị cướp
 setInterval(() => {
   const now = Date.now();
   let changed = false;
@@ -244,11 +248,14 @@ function getPublicState() {
   const enrichedPlayers = {};
   for (const [id, p] of Object.entries(players)) {
     const realm = getRealmByExp(p.exp || 0);
+    const activeCatch = activeCatches.find(c => c.ownerId === id);
     enrichedPlayers[id] = {
       ...p,
       realmName: realm.name,
       realmPower: realm.power,
-      powerScore: getPlayerPower(p)
+      powerScore: getPlayerPower(p),
+      isFishingAirborne: Boolean(activeCatch),
+      airborneFish: activeCatch ? activeCatch.fish : null
     };
   }
 
@@ -279,7 +286,6 @@ io.on('connection', (socket) => {
     const validOutfits = OUTFITS[cleanGender];
     const cleanOutfit = validOutfits.some(o => o.id === outfitId) ? outfitId : validOutfits[0].id;
 
-    // Tìm chỗ đạo tràng trống nếu có
     const occupiedSpots = new Set(Object.values(players).map(p => p.dojoSpot));
     let freeSpot = 0;
     for (const d of DOJO_SPOTS) {
@@ -294,7 +300,7 @@ io.on('connection', (socket) => {
       name: cleanName,
       gender: cleanGender,
       outfitId: cleanOutfit,
-      hairColor: hairColor || '#1c1917',
+      hairColor: hairColor || '#1e293b',
       coins: 500,
       exp: 0,
       realmName: REALMS[0].name,
@@ -302,7 +308,8 @@ io.on('connection', (socket) => {
       ownedRods: ['thanh_truc'],
       dojoSpot: freeSpot,
       fishCount: 0,
-      lastCatch: null
+      lastCatch: null,
+      lastActionAt: Date.now()
     };
 
     pushLog(`✨ ${cleanName} (${cleanGender === 'male' ? 'Nam' : 'Nữ'}) bước vào câu cá tu tiên tại ${getDojoBySpot(freeSpot).name}!`);
@@ -318,6 +325,7 @@ io.on('connection', (socket) => {
     p.gender = cleanGender;
     p.outfitId = validOutfits.some(o => o.id === outfitId) ? outfitId : validOutfits[0].id;
     if (hairColor) p.hairColor = hairColor;
+    p.lastActionAt = Date.now();
     broadcastState();
   });
 
@@ -329,6 +337,7 @@ io.on('connection', (socket) => {
 
     if (p.ownedRods.includes(rod.id)) {
       p.rodId = rod.id;
+      p.lastActionAt = Date.now();
       pushLog(`🎣 ${p.name} trang bị ${rod.name} (${rod.grade}).`);
       broadcastState();
       return;
@@ -338,11 +347,11 @@ io.on('connection', (socket) => {
     p.coins -= rod.price;
     p.ownedRods.push(rod.id);
     p.rodId = rod.id;
+    p.lastActionAt = Date.now();
     pushLog(`⚡ ${p.name} sở hữu thần binh ${rod.name} (${rod.grade})!`);
     broadcastState();
   });
 
-  // Đẩy kẻ yếu hơn để giành đạo tràng mạnh hơn (1%, 4%, 9%)
   socket.on('claimDojoSpot', (spotId) => {
     const p = players[socket.id];
     if (!p) return;
@@ -359,21 +368,21 @@ io.on('connection', (socket) => {
         broadcastState();
         return;
       }
-      // Đẩy người yếu hơn sang chỗ trống khác
       const occupied = new Set(Object.values(players).map(pl => pl.dojoSpot));
       const altSpot = DOJO_SPOTS.find(d => d.id !== dojo.id && !occupied.has(d.id))?.id ?? 0;
       currentHolder.dojoSpot = altSpot;
       p.dojoSpot = dojo.id;
+      p.lastActionAt = Date.now();
       pushLog(`💥 ${p.name} lấy tu vi áp đảo đẩy ${currentHolder.name} giành lấy ${dojo.name} (+${Math.round(dojo.rateBonus * 100)}% tỉ lệ)!`);
     } else {
       p.dojoSpot = dojo.id;
+      p.lastActionAt = Date.now();
       pushLog(`🧘 ${p.name} an tọa tại ${dojo.name} (+${Math.round(dojo.rateBonus * 100)}% tỉ lệ).`);
     }
 
     broadcastState();
   });
 
-  // Quăng cần câu -> bắt đầu cửa sổ 5 giây trước khi cá bỏ giỏ
   socket.on('castLine', () => {
     const p = players[socket.id];
     if (!p) return;
@@ -383,6 +392,7 @@ io.on('connection', (socket) => {
     const fish = rollFishForPlayer(p);
     const catchId = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
     const now = Date.now();
+    p.lastActionAt = now;
 
     pendingCatches[catchId] = {
       catchId,
@@ -395,11 +405,10 @@ io.on('connection', (socket) => {
       stolen: false
     };
 
-    pushLog(`🎣 ${p.name} kéo lên ${fish.icon} ${fish.name} (giá ${fish.price.toLocaleString('vi-VN')}) — 5 giây trước khi bỏ giỏ!`);
+    pushLog(`🎣 ${p.name} kéo lên ${fish.icon} ${fish.name} bay lên không trung — 5 giây trước khi bỏ giỏ!`);
     broadcastState();
   });
 
-  // Tính năng cướp cá trong 5 giây: "Đạo hữu, vật này có cơ duyên với ta"
   socket.on('stealCatch', (catchId) => {
     const thief = players[socket.id];
     const targetCatch = pendingCatches[catchId];
