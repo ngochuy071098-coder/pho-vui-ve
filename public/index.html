@@ -18,7 +18,6 @@
     <div id="skillBannerBox" class="px-5 py-2.5 rounded-2xl bg-slate-900/95 border-2 border-amber-400 text-amber-200 font-black text-sm shadow-2xl text-center"></div>
   </div>
 
-  <!-- Thanh trạng thái trên cùng -->
   <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-3 py-2.5">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
       <div>
@@ -48,7 +47,6 @@
   </header>
 
   <main class="max-w-7xl mx-auto p-3 space-y-4">
-    <!-- Khung 3D: 6 Ngọn Núi Động Phủ + Mây Tiên Khí + Đài Phi Thăng Trung Tâm -->
     <section class="bg-slate-900/90 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl">
       <div class="px-4 py-2 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
         <span class="font-black text-amber-300">🏔️ VẠN ĐẠO TIÊN SƠN 3D (6 ĐỈNH NÚI ĐỘNG PHỦ & ĐÀI PHI THĂNG)</span>
@@ -56,25 +54,27 @@
       </div>
       <div class="relative bg-slate-950">
         <div id="pond3dContainer" class="w-full h-[320px] sm:h-[430px]"></div>
-        <!-- Vật phẩm vừa đào đang lơ lửng (Đoạt bảo) -->
         <div id="activeDropsOverlay" class="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap gap-2 pointer-events-none"></div>
       </div>
     </section>
 
-    <!-- 4 Ô TRANG BỊ CỦA NHÂN VẬT (2 Ô CÔNG PHÁP + 2 Ô PHÁP BẢO) & PK -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <section class="lg:col-span-2 bg-slate-900/90 border border-slate-800 rounded-3xl p-4 space-y-3">
         <h2 class="font-black text-sm text-amber-300">💠 4 Ô TRANG BỊ TU LUYỆN (2 CÔNG PHÁP + 2 PHÁP BẢO)</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <!-- 2 Ô Công Pháp -->
           <div class="bg-slate-950/80 border border-emerald-500/40 rounded-2xl p-3 space-y-2">
-            <div class="font-black text-emerald-300">📜 Ô Công Pháp 1 (Tăng tốc tu luyện)</div>
-            <select id="techSlot0" onchange="equipSlot('tech', 0, this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white"></select>
-            <div class="font-black text-emerald-300 pt-1">📜 Ô Công Pháp 2 (Tăng tốc tu luyện)</div>
-            <select id="techSlot1" onchange="equipSlot('tech', 1, this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white"></select>
+            <div class="font-black text-emerald-300">📜 Ô Công Pháp 1 (Tu luyện + Vận chiêu)</div>
+            <div class="flex gap-1.5">
+              <select id="techSlot0" onchange="equipSlot('tech', 0, this.value)" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-2 py-1.5 text-white"></select>
+              <button onclick="castTechniqueSkill(0)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black">Vận</button>
+            </div>
+            <div class="font-black text-emerald-300 pt-1">📜 Ô Công Pháp 2 (Tu luyện + Vận chiêu)</div>
+            <div class="flex gap-1.5">
+              <select id="techSlot1" onchange="equipSlot('tech', 1, this.value)" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-2 py-1.5 text-white"></select>
+              <button onclick="castTechniqueSkill(1)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black">Vận</button>
+            </div>
           </div>
 
-          <!-- 2 Ô Pháp Bảo -->
           <div class="bg-slate-950/80 border border-rose-500/40 rounded-2xl p-3 space-y-2">
             <div class="font-black text-rose-300">⚔️ Ô Pháp Bảo 1 (Dùng để PK)</div>
             <div class="flex gap-1.5">
@@ -90,18 +90,16 @@
         </div>
       </section>
 
-      <!-- Mục tiêu PK & 6 Đỉnh Núi Động Phủ -->
       <section class="bg-slate-900/90 border border-slate-800 rounded-3xl p-4 space-y-3 text-xs">
         <h2 class="font-black text-sm text-rose-300">🔥 ĐẤU PHÁP & ĐOẠT ĐỘNG PHỦ</h2>
         <div>
-          <label class="block text-slate-400 mb-1">Chọn đạo hữu để tế pháp bảo tấn công:</label>
+          <label class="block text-slate-400 mb-1">Chọn đạo hữu để tế pháp bảo / vận công tấn công:</label>
           <select id="pkTargetSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white"></select>
         </div>
         <div id="mountainsGrid" class="grid grid-cols-2 gap-1.5 pt-1"></div>
       </section>
     </div>
 
-    <!-- Shop Cuốc Đào Bảo & Gói Trang Phục -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <section class="bg-slate-900/90 border border-slate-800 rounded-3xl p-4 space-y-3">
         <h2 class="font-black text-sm text-cyan-300">⛏️ CỬA HÀNG CUỐC ĐÀO BẢO</h2>
@@ -114,7 +112,6 @@
       </section>
     </div>
 
-    <!-- Admin Ban Thiên Đạo & Thiên Hạ Biến Động -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <section class="lg:col-span-2 bg-slate-900/90 border border-slate-800 rounded-3xl p-4 space-y-2">
         <h2 class="font-black text-sm text-cyan-300">📖 THIÊN HẠ BIẾN ĐỘNG</h2>
@@ -130,7 +127,6 @@
       </section>
     </div>
 
-    <!-- Bách Khoa 40 Công Pháp & 40 Pháp Bảo -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <section class="bg-slate-900/90 border border-slate-800 rounded-3xl p-4 space-y-2.5">
         <h2 class="font-black text-sm text-emerald-300">📚 BẢNG 40 CÔNG PHÁP (8 PHẨM CẤP)</h2>
@@ -144,7 +140,6 @@
     </div>
   </main>
 
-  <!-- Modal Nhập Đạo Hiệu -->
   <div id="entryModal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-amber-400/50 rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl">
       <div class="text-center">
@@ -161,6 +156,9 @@
           <select id="outfitSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
             <option value="o1">Thanh Vân Đệ Tử Bào</option>
             <option value="o2">Bạch Y Kiếm Khách Thường</option>
+            <option value="o3">Hắc Phong Kiếm Tôn Bào</option>
+            <option value="o4">Thanh Liên Kiếm Tiên Thường</option>
+            <option value="o5">Tử Tiêu Đạo Tôn Cẩm Y</option>
           </select>
         </div>
       </div>
@@ -170,7 +168,6 @@
     </div>
   </div>
 
-  <!-- Modal Thân Tử Đạo Tiêu -->
   <div id="deathModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-rose-500 rounded-3xl max-w-sm w-full p-5 text-center space-y-4">
       <div class="text-4xl">⚡💀⚡</div>
