@@ -12,6 +12,9 @@ app.use(express.static(path.join(__dirname, 'public')));
 const ITEMS = ['nai', 'bau', 'ga', 'ca', 'cua', 'tom'];
 const INITIAL_COINS = 10000;
 const REFILL_AMOUNT = 10000;
+const GOD_THRESHOLD = 1000000;
+const BETTING_DURATION = 15;
+const PREP_DURATION = 15;
 
 const SHOP_ITEMS = {
   seal_charm: {
@@ -19,21 +22,21 @@ const SHOP_ITEMS = {
     name: 'Bùa phong ấn',
     icon: '🔒',
     price: 25000,
-    desc: 'Cấm buff, cấm theo cược (gôm) & mọi tính năng trừ đặt cược và debuff'
+    desc: 'Dùng 1 lần khi đặt cược: cấm buff, cấm gôm & mọi tính năng trừ đặt cược và debuff'
   },
   thief_mask: {
     key: 'thief_mask',
     name: 'Mặt nạ đạo chích',
     icon: '🎭',
     price: 70000,
-    desc: 'Trộm 25% số tiền đang cược trên bàn của người chơi khác ngẫu nhiên'
+    desc: 'Dùng 1 lần khi đặt cược: trộm 25% số tiền đang cược trên bàn của người khác ngẫu nhiên'
   },
   ward_charm: {
     key: 'ward_charm',
     name: 'Bùa hộ đạo',
     icon: '🛡️',
     price: 90000,
-    desc: 'Chống lại mọi đòn tấn công từ vật phẩm khác'
+    desc: 'Dùng 1 lần khi đặt cược: chống lại mọi đòn tấn công từ vật phẩm khác'
   }
 };
 
@@ -79,19 +82,28 @@ const RANDOM_FATE_WEIGHTS = {
 let dealerId = null;
 const players = {};
 const pendingRefills = {};
-let actionLogs = []; // Thông báo sự kiện vật phẩm / trộm / phong ấn
+let actionLogs = [];
 
 let oddsConfig = {
-  maxBetPerCell: 50000,
+  maxBetPerCell: 500000,
   payoutMultiplier: 1,
   weights: { nai: 100, bau: 100, ga: 100, ca: 100, cua: 100, tom: 100 }
 };
 
 let roundState = {
-  status: 'BETTING',
+  status: 'BETTING', // 'BETTING' | 'OPENED'
+  timer: BETTING_DURATION,
   lastDice: ['ga', 'nai', 'ca'],
   lastRoundSummary: []
 };
+
+function createEmptyBets() {
+  return { nai: 0, bau: 0, ga: 0, ca: 0, cua: 0, tom: 0 };
+}
+
+function createEmptyInventory() {
+  return { seal_charm: 0, thief_mask: 0, ward_charm: 0 };
+}
 
 function pushLog(msg) {
   actionLogs.unshift({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), text: msg });
@@ -110,18 +122,56 @@ function pickRandomFateKey() {
   return 'commoner';
 }
 
+function getChosenCellForPlayer(p) {
+  if (p.chosenCell && ITEMS.includes(p.chosenCell)) {
+    return p.chosenCell;
+  }
+  let bestItem = null;
+  let maxAmt = 0;
+  for (const item of ITEMS) {
+    const amt = p.bets?.[item] || 0;
+    if (amt > maxAmt) {
+      maxAmt = amt;
+      bestItem = item;
+    }
+  }
+  return bestItem;
+}
+
 function pickWeightedDice() {
+  // Thu thập các ô được buff "Thần bài" (x2 tỉ lệ xuất hiện) từ người thắng ván trước
+  const godBoostCounts = { nai: 0, bau: 0, ga: 0, ca: 0, cua: 0, tom: 0 };
+  for (const p of Object.values(players)) {
+    if (!p.isDealer && p.godBuffActive) {
+      const targetCell = getChosenCellForPlayer(p);
+      if (targetCell) {
+        godBoostCounts[targetCell] += 1;
+      }
+    }
+  }
+
   const result = [];
   for (let d = 0; d < 3; d++) {
-    const totalW = ITEMS.reduce((sum, item) => sum + Math.max(0, Number(oddsConfig.weights[item] ?? 100)), 0);
+    const itemWeights = {};
+    let totalW = 0;
+
+    for (const item of ITEMS) {
+      const baseW = Math.max(0, Number(oddsConfig.weights[item] ?? 100));
+      const boostFactor = godBoostCounts[item] > 0 ? Math.pow(2, godBoostCounts[item]) : 1;
+      const finalW = baseW * boostFactor;
+      itemWeights[item] = finalW;
+      totalW += finalW;
+    }
+
     if (totalW <= 0) {
       result.push(ITEMS[Math.floor(Math.random() * ITEMS.length)]);
       continue;
     }
+
     let r = Math.random() * totalW;
     let chosen = ITEMS[0];
     for (const item of ITEMS) {
-      const w = Math.max(0, Number(oddsConfig.weights[item] ?? 100));
+      const w = itemWeights[item];
       if (r <= w) {
         chosen = item;
         break;
@@ -131,42 +181,6 @@ function pickWeightedDice() {
     result.push(chosen);
   }
   return result;
-}
-
-function createEmptyBets() {
-  return { nai: 0, bau: 0, ga: 0, ca: 0, cua: 0, tom: 0 };
-}
-
-function getPublicState() {
-  return {
-    dealerId,
-    players,
-    fates: FATES,
-    shopItems: SHOP_ITEMS,
-    pendingRefills: Object.values(pendingRefills),
-    actionLogs,
-    oddsConfig,
-    roundState
-  };
-}
-
-function broadcastState() {
-  io.emit('stateUpdate', getPublicState());
-}
-
-function applySealToTarget(actorName, target, isGift) {
-  if (target.wardCharm) {
-    pushLog(`🛡️ ${target.name} có Bùa hộ đạo nên chặn thành công ${isGift ? 'quà' : ''} Bùa phong ấn từ ${actorName}!`);
-    return false;
-  }
-  target.sealed = true;
-  // Cấm buff: nếu đang có buff thì đưa về Thường dân
-  const curFate = FATES[target.fateKey];
-  if (curFate && curFate.kind === 'BUFF') {
-    target.fateKey = 'commoner';
-  }
-  pushLog(`🔒 ${actorName} đã ${isGift ? 'tặng' : 'dùng'} Bùa phong ấn lên ${target.name} (cấm buff, cấm gôm, chỉ được cược & nhận debuff)!`);
-  return true;
 }
 
 function executeThiefMask(actor) {
@@ -183,11 +197,10 @@ function executeThiefMask(actor) {
   }
 
   if (candidates.length === 0) {
-    pushLog(`🎭 ${actor.name} dùng Mặt nạ đạo chích nhưng không trộm được tiền cược hợp lệ nào.`);
+    pushLog(`🎭 ${actor.name} dùng Mặt nạ đạo chích (1 lần) nhưng không có tiền cược hợp lệ để trộm.`);
     return;
   }
 
-  // Trộm ngẫu nhiên 25% số tiền đang cược trên bàn từ các ô/người chơi khác
   const shuffled = candidates.sort(() => Math.random() - 0.5);
   let stolenTotal = 0;
   const details = [];
@@ -202,17 +215,166 @@ function executeThiefMask(actor) {
     if (details.length >= 3 && Math.random() < 0.5) break;
   }
 
-  pushLog(`🎭 ${actor.name} dùng Mặt nạ đạo chích trộm tổng ${stolenTotal.toLocaleString('vi-VN')} xu từ cược của: ${details.join(', ')}!`);
+  pushLog(`🎭 ${actor.name} dùng Mặt nạ đạo chích (1 lần) trộm ${stolenTotal.toLocaleString('vi-VN')} xu từ: ${details.join(', ')}!`);
+}
+
+function applySealToTarget(actorName, target, isGift) {
+  if (target.wardCharm) {
+    pushLog(`🛡️ ${target.name} có Bùa hộ đạo nên chặn thành công Bùa phong ấn từ ${actorName}!`);
+    return false;
+  }
+  target.sealed = true;
+  const curFate = FATES[target.fateKey];
+  if (curFate && curFate.kind === 'BUFF') {
+    target.fateKey = 'commoner';
+  }
+  pushLog(`🔒 ${actorName} đã ${isGift ? 'tặng & kích hoạt' : 'dùng (1 lần)'} Bùa phong ấn lên ${target.name}!`);
+  return true;
 }
 
 function applyWardToTarget(actorName, target, isGift) {
   target.wardCharm = true;
   target.sealed = false;
-  pushLog(`🛡️ ${target.name} ${isGift ? `được ${actorName} tặng` : 'đã kích hoạt'} Bùa hộ đạo (miễn nhiễm mọi vật phẩm)!`);
+  pushLog(`🛡️ ${target.name} ${isGift ? `được ${actorName} tặng` : 'dùng (1 lần)'} Bùa hộ đạo (miễn nhiễm vật phẩm ván này)!`);
+}
+
+function settleOpenRound() {
+  if (roundState.status !== 'BETTING') return;
+
+  const dice = pickWeightedDice();
+  roundState.status = 'OPENED';
+  roundState.timer = PREP_DURATION;
+  roundState.lastDice = dice;
+
+  const summary = [];
+  for (const p of Object.values(players)) {
+    let totalBet = 0;
+    let winPayout = 0;
+    const fate = FATES[p.fateKey] || FATES.commoner;
+
+    for (const item of ITEMS) {
+      const bet = p.bets[item] || 0;
+      totalBet += bet;
+      if (bet > 0) {
+        const rawMatches = dice.filter(d => d === item).length;
+        if (rawMatches > 0) {
+          let effectiveRate = rawMatches;
+          if (fate.kind === 'BUFF' && !p.sealed) {
+            effectiveRate = rawMatches * fate.factor;
+          } else if (fate.kind === 'DEBUFF') {
+            effectiveRate = rawMatches / fate.factor;
+          }
+
+          const profit = Math.round(bet * effectiveRate * oddsConfig.payoutMultiplier);
+          winPayout += bet + profit;
+        }
+      }
+    }
+
+    p.coins += winPayout;
+    const net = winPayout - totalBet;
+    p.lastWin = net;
+
+    // Vinh danh Thần bài khi đạt/thắng từ 1.000.000 xu trở lên
+    if (!p.isDealer && (p.coins >= GOD_THRESHOLD || winPayout >= GOD_THRESHOLD)) {
+      p.isGodGambler = true;
+    }
+
+    // Nếu ván này có lãi (net > 0), mở Buff Thần bài cho ván sau (x2 tỉ lệ xuất hiện ô cờ đã chọn)
+    if (!p.isDealer && net > 0) {
+      p.nextRoundGodBuff = true;
+    } else if (!p.isDealer) {
+      p.nextRoundGodBuff = false;
+    }
+
+    if (totalBet > 0) {
+      summary.push({
+        name: p.name,
+        isDealer: p.isDealer,
+        fateName: fate.name,
+        fateIcon: fate.icon,
+        fateKind: fate.kind,
+        sealed: Boolean(p.sealed),
+        totalBet,
+        winPayout,
+        net,
+        crowned: p.coins >= GOD_THRESHOLD || winPayout >= GOD_THRESHOLD
+      });
+    }
+  }
+
+  roundState.lastRoundSummary = summary;
+}
+
+function startNextRound() {
+  roundState.status = 'BETTING';
+  roundState.timer = BETTING_DURATION;
+  roundState.lastRoundSummary = [];
+
+  for (const p of Object.values(players)) {
+    p.bets = createEmptyBets();
+    p.sealed = false;
+    p.wardCharm = false;
+    p.lastWin = 0;
+    // Chuyển buff Thần bài sang ván đang đặt cược
+    p.godBuffActive = Boolean(p.nextRoundGodBuff);
+    p.nextRoundGodBuff = false;
+  }
+}
+
+// Bộ đếm thời gian tự động 15s đặt cược <-> 15s mở bát chuẩn bị ván sau
+setInterval(() => {
+  if (Object.keys(players).length === 0) return;
+  roundState.timer -= 1;
+
+  if (roundState.timer <= 0) {
+    if (roundState.status === 'BETTING') {
+      settleOpenRound();
+    } else {
+      startNextRound();
+    }
+  }
+
+  broadcastState();
+}, 1000);
+
+// Ẩn buff/debuff của người chơi khi đang đặt cược (chỉ Nhà cái thấy hoặc lộ sau khi mở bát)
+function sanitizeStateForSocket(socketId) {
+  const viewerIsDealer = socketId === dealerId;
+  const isOpened = roundState.status === 'OPENED';
+  const safePlayers = {};
+
+  for (const [id, p] of Object.entries(players)) {
+    const canSeeFate = viewerIsDealer || isOpened;
+    safePlayers[id] = {
+      ...p,
+      fateKey: canSeeFate ? p.fateKey : 'hidden'
+    };
+  }
+
+  return {
+    dealerId,
+    players: safePlayers,
+    fates: FATES,
+    shopItems: SHOP_ITEMS,
+    pendingRefills: Object.values(pendingRefills),
+    actionLogs,
+    oddsConfig,
+    roundState: {
+      ...roundState,
+      lastRoundSummary: isOpened ? roundState.lastRoundSummary : []
+    }
+  };
+}
+
+function broadcastState() {
+  for (const [id] of io.sockets.sockets) {
+    io.to(id).emit('stateUpdate', sanitizeStateForSocket(id));
+  }
 }
 
 io.on('connection', (socket) => {
-  socket.emit('stateUpdate', getPublicState());
+  socket.emit('stateUpdate', sanitizeStateForSocket(socket.id));
 
   socket.on('joinTable', ({ name, wantDealer }) => {
     const cleanName = (name || 'Người chơi').trim().slice(0, 14) || 'Người chơi';
@@ -227,9 +389,14 @@ io.on('connection', (socket) => {
       isDealer: asDealer,
       coins: INITIAL_COINS,
       bets: createEmptyBets(),
+      chosenCell: 'bau',
       fateKey: 'commoner',
       sealed: false,
       wardCharm: false,
+      godBuffActive: false,
+      nextRoundGodBuff: false,
+      isGodGambler: false,
+      inventory: createEmptyInventory(),
       lastWin: 0
     };
 
@@ -248,24 +415,31 @@ io.on('connection', (socket) => {
     }
   });
 
-  // Admin cập nhật tỉ lệ & mức cược tối đa thủ công
+  socket.on('selectGodCell', (cellKey) => {
+    const p = players[socket.id];
+    if (!p || p.isDealer) return;
+    if (!ITEMS.includes(cellKey)) return;
+    p.chosenCell = cellKey;
+    broadcastState();
+  });
+
   socket.on('updateOdds', (newConfig) => {
     if (socket.id !== dealerId) return;
 
     const maxBet = Number(newConfig.maxBetPerCell);
-    if (!Number.isNaN(maxBet) && maxBet >= 100 && maxBet <= 100000000) {
+    if (!Number.isNaN(maxBet) && maxBet >= 100 && maxBet <= 500000000) {
       oddsConfig.maxBetPerCell = Math.floor(maxBet);
     }
 
     const mult = Number(newConfig.payoutMultiplier);
-    if (!Number.isNaN(mult) && mult >= 0.1 && mult <= 20) {
+    if (!Number.isNaN(mult) && mult >= 0.1 && mult <= 50) {
       oddsConfig.payoutMultiplier = mult;
     }
 
     if (newConfig.weights) {
       for (const item of ITEMS) {
         const w = Number(newConfig.weights[item]);
-        if (!Number.isNaN(w) && w >= 0 && w <= 1000) {
+        if (!Number.isNaN(w) && w >= 0 && w <= 2000) {
           oddsConfig.weights[item] = w;
         }
       }
@@ -273,12 +447,10 @@ io.on('connection', (socket) => {
     broadcastState();
   });
 
-  // Nhà cái chọn thủ công mệnh cách (người bị phong ấn bị cấm buff)
   socket.on('setPlayerFate', ({ targetId, fateKey }) => {
     if (socket.id !== dealerId) return;
     const target = players[targetId];
-    if (!target || target.isDealer) return;
-    if (!FATES[fateKey]) return;
+    if (!target || target.isDealer || !FATES[fateKey]) return;
 
     const fate = FATES[fateKey];
     if (target.sealed && fate.kind === 'BUFF') {
@@ -318,77 +490,61 @@ io.on('connection', (socket) => {
     broadcastState();
   });
 
-  // Người chơi mua vật phẩm
-  socket.on('buyItem', ({ itemKey, targetId }) => {
+  // Mua vật phẩm (dùng 1 lần)
+  socket.on('buyItem', ({ itemKey }) => {
     const buyer = players[socket.id];
-    if (!buyer || buyer.isDealer) return;
-    if (buyer.sealed) return; // Bị phong ấn: cấm mọi tính năng trừ đặt cược và debuff
-
+    if (!buyer || buyer.isDealer || buyer.sealed) return;
     const shopItem = SHOP_ITEMS[itemKey];
     if (!shopItem || buyer.coins < shopItem.price) return;
 
+    buyer.coins -= shopItem.price;
+    buyer.inventory[itemKey] = (buyer.inventory[itemKey] || 0) + 1;
+    pushLog(`🛍️ ${buyer.name} mua 1x ${shopItem.icon} ${shopItem.name} (dùng 1 lần trong thời gian đặt cược).`);
+    broadcastState();
+  });
+
+  // Kích hoạt vật phẩm 1 lần (chỉ trong thời gian đặt cược)
+  socket.on('useItem', ({ itemKey, targetId }) => {
+    const user = players[socket.id];
+    if (!user || user.isDealer) return;
+    if (roundState.status !== 'BETTING') return; // Chỉ dùng trong thời gian đặt cược
+    if (user.sealed) return; // Bị phong ấn cấm dùng tính năng khác
+    if ((user.inventory?.[itemKey] || 0) <= 0) return;
+
     if (itemKey === 'seal_charm') {
       const target = players[targetId];
-      if (!target || target.id === buyer.id || target.isDealer) return;
-      buyer.coins -= shopItem.price;
-      applySealToTarget(buyer.name, target, false);
+      if (!target || target.id === user.id || target.isDealer) return;
+      user.inventory.seal_charm -= 1;
+      applySealToTarget(user.name, target, false);
       broadcastState();
       return;
     }
 
     if (itemKey === 'thief_mask') {
-      buyer.coins -= shopItem.price;
-      executeThiefMask(buyer);
+      user.inventory.thief_mask -= 1;
+      executeThiefMask(user);
       broadcastState();
       return;
     }
 
     if (itemKey === 'ward_charm') {
-      buyer.coins -= shopItem.price;
-      applyWardToTarget(buyer.name, buyer, false);
+      user.inventory.ward_charm -= 1;
+      applyWardToTarget(user.name, user, false);
       broadcastState();
     }
   });
 
-  // Admin tặng vật phẩm cho người chơi (không tốn xu của Admin)
+  // Admin tặng vật phẩm (1 lần) cho người chơi
   socket.on('giftItem', ({ itemKey, targetId }) => {
     if (socket.id !== dealerId) return;
     const target = players[targetId];
-    if (!target || target.isDealer) return;
+    if (!target || target.isDealer || !SHOP_ITEMS[itemKey]) return;
 
-    if (itemKey === 'seal_charm') {
-      applySealToTarget('Admin', target, true);
-    } else if (itemKey === 'thief_mask') {
-      const actorForSteal = {
-        ...target,
-        coins: 0
-      };
-      // Tặng mặt nạ đạo chích và kích hoạt trộm ngay cho người được tặng
-      const candidates = [];
-      for (const p of Object.values(players)) {
-        if (p.id === target.id || p.isDealer) continue;
-        if (p.wardCharm) continue;
-        for (const item of ITEMS) {
-          const betAmt = p.bets?.[item] || 0;
-          if (betAmt > 0) candidates.push({ victim: p, item, betAmt });
-        }
-      }
-      let stolen = 0;
-      for (const entry of candidates.sort(() => Math.random() - 0.5)) {
-        const amt = Math.max(1, Math.floor(entry.betAmt * 0.25));
-        const actual = Math.min(entry.betAmt, amt);
-        entry.victim.bets[entry.item] -= actual;
-        target.coins += actual;
-        stolen += actual;
-      }
-      pushLog(`🎁 Admin tặng 🎭 Mặt nạ đạo chích cho ${target.name}, trộm được ${stolen.toLocaleString('vi-VN')} xu cược trên bàn!`);
-    } else if (itemKey === 'ward_charm') {
-      applyWardToTarget('Admin', target, true);
-    }
+    target.inventory[itemKey] = (target.inventory[itemKey] || 0) + 1;
+    pushLog(`🎁 Admin tặng 1x ${SHOP_ITEMS[itemKey].icon} ${SHOP_ITEMS[itemKey].name} cho ${target.name} (dùng trong lúc đặt cược).`);
     broadcastState();
   });
 
-  // Người chơi gửi yêu cầu +10.000 xu cho Admin duyệt
   socket.on('requestRefill', () => {
     const p = players[socket.id];
     if (!p) return;
@@ -397,7 +553,7 @@ io.on('connection', (socket) => {
       broadcastState();
       return;
     }
-    if (p.sealed) return; // Bị phong ấn: cấm tính năng xin xu
+    if (p.sealed) return;
     pendingRefills[socket.id] = {
       id: socket.id,
       name: p.name,
@@ -419,7 +575,6 @@ io.on('connection', (socket) => {
     broadcastState();
   });
 
-  // Đặt cược 1 ô (giới hạn mức cược tối đa/ô do Admin quy định)
   socket.on('placeBet', ({ item, amount }) => {
     const p = players[socket.id];
     if (!p || p.isDealer || roundState.status !== 'BETTING') return;
@@ -434,16 +589,14 @@ io.on('connection', (socket) => {
 
     p.coins -= finalAmt;
     p.bets[item] += finalAmt;
+    if (!p.chosenCell) p.chosenCell = item;
     broadcastState();
   });
 
-  // Theo cược tất cả các thành viên đang cược trên bàn (nếu đủ tiền & không bị phong ấn)
   socket.on('followAllBets', () => {
     const p = players[socket.id];
-    if (!p || p.isDealer || roundState.status !== 'BETTING') return;
-    if (p.sealed) return; // Bị phong ấn: cấm gôm / theo cược
+    if (!p || p.isDealer || roundState.status !== 'BETTING' || p.sealed) return;
 
-    // Tổng hợp số tiền đang cược trên từng ô của tất cả người chơi khác
     const targetBetsByCell = createEmptyBets();
     let totalNeeded = 0;
 
@@ -451,9 +604,7 @@ io.on('connection', (socket) => {
       if (other.id === p.id || other.isDealer) continue;
       for (const item of ITEMS) {
         const b = other.bets?.[item] || 0;
-        if (b > 0) {
-          targetBetsByCell[item] += b;
-        }
+        if (b > 0) targetBetsByCell[item] += b;
       }
     }
 
@@ -461,123 +612,4 @@ io.on('connection', (socket) => {
       const wantAdd = targetBetsByCell[item] || 0;
       const curCellBet = p.bets[item] || 0;
       const roomUnderMax = Math.max(0, oddsConfig.maxBetPerCell - curCellBet);
-      const actualAdd = Math.min(wantAdd, roomUnderMax);
-      if (actualAdd > 0) {
-        totalNeeded += actualAdd;
-      }
-    }
-
-    if (totalNeeded <= 0 || p.coins < totalNeeded) return;
-
-    for (const item of ITEMS) {
-      const wantAdd = targetBetsByCell[item] || 0;
-      const curCellBet = p.bets[item] || 0;
-      const roomUnderMax = Math.max(0, oddsConfig.maxBetPerCell - curCellBet);
-      const actualAdd = Math.min(wantAdd, roomUnderMax);
-      if (actualAdd > 0) {
-        p.coins -= actualAdd;
-        p.bets[item] += actualAdd;
-      }
-    }
-
-    pushLog(`🤝 ${p.name} đã theo cược toàn bàn (${totalNeeded.toLocaleString('vi-VN')} xu)!`);
-    broadcastState();
-  });
-
-  socket.on('clearMyBets', () => {
-    const p = players[socket.id];
-    if (!p || roundState.status !== 'BETTING') return;
-    let refund = 0;
-    for (const item of ITEMS) {
-      refund += p.bets[item];
-      p.bets[item] = 0;
-    }
-    p.coins += refund;
-    broadcastState();
-  });
-
-  socket.on('openDice', () => {
-    if (socket.id !== dealerId || roundState.status !== 'BETTING') return;
-
-    const dice = pickWeightedDice();
-    roundState.status = 'OPENED';
-    roundState.lastDice = dice;
-
-    const summary = [];
-    for (const p of Object.values(players)) {
-      let totalBet = 0;
-      let winPayout = 0;
-      const fate = FATES[p.fateKey] || FATES.commoner;
-
-      for (const item of ITEMS) {
-        const bet = p.bets[item] || 0;
-        totalBet += bet;
-        if (bet > 0) {
-          const rawMatches = dice.filter(d => d === item).length;
-          if (rawMatches > 0) {
-            let effectiveRate = rawMatches;
-            if (fate.kind === 'BUFF' && !p.sealed) {
-              effectiveRate = rawMatches * fate.factor;
-            } else if (fate.kind === 'DEBUFF') {
-              effectiveRate = rawMatches / fate.factor;
-            }
-
-            const profit = Math.round(bet * effectiveRate * oddsConfig.payoutMultiplier);
-            winPayout += bet + profit;
-          }
-        }
-      }
-
-      p.coins += winPayout;
-      const net = winPayout - totalBet;
-      p.lastWin = net;
-
-      if (totalBet > 0) {
-        summary.push({
-          name: p.name,
-          isDealer: p.isDealer,
-          fateName: fate.name,
-          fateIcon: fate.icon,
-          fateKind: fate.kind,
-          sealed: Boolean(p.sealed),
-          totalBet,
-          winPayout,
-          net
-        });
-      }
-    }
-
-    roundState.lastRoundSummary = summary;
-    broadcastState();
-  });
-
-  socket.on('newRound', () => {
-    if (socket.id !== dealerId) return;
-    roundState.status = 'BETTING';
-    roundState.lastRoundSummary = [];
-    for (const p of Object.values(players)) {
-      p.bets = createEmptyBets();
-      p.sealed = false;
-      p.lastWin = 0;
-    }
-    broadcastState();
-  });
-
-  socket.on('disconnect', () => {
-    delete players[socket.id];
-    delete pendingRefills[socket.id];
-    if (dealerId === socket.id) {
-      const remaining = Object.keys(players);
-      dealerId = remaining.length > 0 ? remaining[0] : null;
-      if (dealerId && players[dealerId]) {
-        players[dealerId].isDealer = true;
-      }
-    }
-    broadcastState();
-  });
-});
-
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-  console.log(`Xới Bầu Cua chạy tại cổng ${PORT}`);
-});
+      const actualAdd = Math.min(wantAdd
