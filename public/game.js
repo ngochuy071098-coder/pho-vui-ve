@@ -50,8 +50,27 @@ function placeBet(itemKey) {
   socket.emit('placeBet', { item: itemKey, amount: selectedChip });
 }
 
+function followAllBets() {
+  socket.emit('followAllBets');
+}
+
 function clearMyBets() {
   socket.emit('clearMyBets');
+}
+
+function buyItem(itemKey) {
+  socket.emit('buyItem', { itemKey });
+}
+
+function buySeal() {
+  const sel = document.getElementById('sealTargetSelect');
+  const targetId = sel ? sel.value : null;
+  if (!targetId) return;
+  socket.emit('buyItem', { itemKey: 'seal_charm', targetId });
+}
+
+function giftItem(targetId, itemKey) {
+  socket.emit('giftItem', { targetId, itemKey });
 }
 
 function requestRefill() {
@@ -112,12 +131,13 @@ function buildWeightInputs(weights) {
 }
 
 function saveOdds() {
+  const maxBetVal = Number(document.getElementById('maxBetInput').value);
   const multVal = Number(document.getElementById('payoutMultiplierInput').value);
   const weights = {};
   document.querySelectorAll('[data-weight-key]').forEach(inp => {
     weights[inp.dataset.weightKey] = Number(inp.value);
   });
-  socket.emit('updateOdds', { payoutMultiplier: multVal, weights });
+  socket.emit('updateOdds', { maxBetPerCell: maxBetVal, payoutMultiplier: multVal, weights });
 }
 
 function renderAll(state) {
@@ -127,7 +147,10 @@ function renderAll(state) {
   const fatesMap = state.fates || {};
   const me = myId ? playersMap[myId] : null;
   const isDealer = Boolean(me && me.isDealer);
+  const isSealed = Boolean(me && me.sealed);
+  const hasWard = Boolean(me && me.wardCharm);
   const pendingList = state.pendingRefills || [];
+  const maxBetPerCell = state.oddsConfig?.maxBetPerCell ?? 50000;
 
   // Header
   if (me) {
@@ -141,6 +164,14 @@ function renderAll(state) {
     fateEl.textContent = `${myFate.icon} ${myFate.name}`;
     fateEl.className = `text-xs px-2.5 py-1 rounded-full border ${getFateBadgeStyle(myFate)}`;
 
+    const statusArr = [];
+    if (isSealed) {
+      statusArr.push('<span class="px-2 py-0.5 rounded-full bg-rose-600/30 border border-rose-400 text-rose-200 text-[10px] font-black">🔒 Bị phong ấn</span>');
+    }
+    if (hasWard) {
+      statusArr.push('<span class="px-2 py-0.5 rounded-full bg-sky-600/30 border border-sky-400 text-sky-200 text-[10px] font-black">🛡️ Hộ đạo</span>');
+    }
+    document.getElementById('myStatusBadges').innerHTML = statusArr.join('');
     document.getElementById('myCoinsText').textContent = `${fmt(me.coins)} xu`;
   }
 
@@ -148,11 +179,13 @@ function renderAll(state) {
   const refillStatusText = document.getElementById('refillStatusText');
   if (isDealer) {
     refillBtn.textContent = '+10K xu';
+    refillBtn.disabled = false;
     refillStatusText.textContent = '';
   } else {
     refillBtn.textContent = 'Xin +10K xu';
+    refillBtn.disabled = isSealed;
     const waitingMe = pendingList.some(r => r.id === myId);
-    refillStatusText.textContent = waitingMe ? 'Đang chờ Admin duyệt...' : '';
+    refillStatusText.textContent = isSealed ? 'Đang bị phong ấn' : (waitingMe ? 'Đang chờ Admin duyệt...' : '');
   }
 
   const claimBtn = document.getElementById('claimDealerBtn');
@@ -162,10 +195,38 @@ function renderAll(state) {
     claimBtn.classList.add('hidden');
   }
 
+  // Cửa hàng vật phẩm
+  const otherPlayers = playerList.filter(p => p.id !== myId && !p.isDealer);
+  const sealSelect = document.getElementById('sealTargetSelect');
+  const prevSelectedTarget = sealSelect.value;
+  sealSelect.innerHTML = otherPlayers.length > 0
+    ? otherPlayers.map(p => `<option value="${p.id}">${p.name} (${fmt(p.coins)} xu)</option>`).join('')
+    : '<option value="">Không có người chơi khác</option>';
+  if (prevSelectedTarget && otherPlayers.some(p => p.id === prevSelectedTarget)) {
+    sealSelect.value = prevSelectedTarget;
+  }
+
+  const canBuy = Boolean(me && !isDealer && !isSealed);
+  document.getElementById('buySealBtn').disabled = !canBuy || !otherPlayers.length || me.coins < 25000;
+  document.getElementById('buyThiefBtn').disabled = !canBuy || me.coins < 70000;
+  document.getElementById('buyWardBtn').disabled = !canBuy || me.coins < 90000;
+  document.getElementById('shopLockHint').textContent = isSealed
+    ? '🔒 Bạn bị phong ấn nên bị khóa mua vật phẩm!'
+    : 'Vật phẩm áp dụng ngay khi mua';
+
+  // Nút Theo cược tất cả
+  const followBtn = document.getElementById('followAllBtn');
+  const isBetting = state.roundState.status === 'BETTING';
+  followBtn.disabled = !me || isDealer || !isBetting || isSealed;
+
   // Bảng điều khiển Admin Nhà Cái
   const dealerPanel = document.getElementById('dealerPanel');
   if (isDealer) {
     dealerPanel.classList.remove('hidden');
+    const maxInp = document.getElementById('maxBetInput');
+    if (document.activeElement !== maxInp) {
+      maxInp.value = maxBetPerCell;
+    }
     const multInp = document.getElementById('payoutMultiplierInput');
     if (document.activeElement !== multInp) {
       multInp.value = state.oddsConfig.payoutMultiplier;
@@ -191,7 +252,6 @@ function renderAll(state) {
   }
 
   // Trạng thái ván
-  const isBetting = state.roundState.status === 'BETTING';
   const statusBadge = document.getElementById('roundStatusBadge');
   statusBadge.textContent = isBetting ? 'Đang nhận cược' : 'Đã mở bát';
   statusBadge.className = isBetting
@@ -199,7 +259,7 @@ function renderAll(state) {
     : 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-600 text-white';
 
   document.getElementById('currentOddsInfo').textContent =
-    `Hệ số thắng hiện tại: ${state.oddsConfig.payoutMultiplier}x • Buff x3 / Debuff chia 3`;
+    `Hệ số thắng: ${state.oddsConfig.payoutMultiplier}x • Cược tối đa/ô: ${fmt(maxBetPerCell)} xu • Buff x3 / Debuff chia 3`;
 
   // Xúc xắc
   const diceRow = document.getElementById('diceRow');
@@ -207,8 +267,8 @@ function renderAll(state) {
   if (isBetting) {
     diceRow.textContent = '🥣 🥣 🥣';
     diceCaption.textContent = isDealer
-      ? 'Chỉnh mệnh cách thủ công hoặc quay ngẫu nhiên, chờ cược rồi bấm "XỔ / MỞ BÁT"'
-      : 'Chọn ô linh vật để đặt cược!';
+      ? 'Chỉnh mệnh cách, tặng vật phẩm hoặc quay ngẫu nhiên, chờ cược rồi bấm "XỔ / MỞ BÁT"'
+      : 'Chọn ô linh vật để đặt cược hoặc bấm "Theo cược tất cả"!';
   } else {
     diceRow.textContent = (state.roundState.lastDice || []).map(k => ICON_MAP[k] || '🎲').join(' ');
     diceCaption.textContent = isDealer
@@ -224,13 +284,24 @@ function renderAll(state) {
       const fateColor = s.fateKind === 'BUFF'
         ? 'text-emerald-300'
         : (s.fateKind === 'DEBUFF' ? 'text-rose-300' : 'text-stone-300');
-      return `<div><b>${s.name}</b> <span class="${fateColor}">[${s.fateIcon} ${s.fateName}]</span>: cược ${fmt(s.totalBet)} → lãi/lỗ <b class="${s.net >= 0 ? 'text-amber-300' : 'text-rose-400'}">${sign}${fmt(s.net)} xu</b></div>`;
+      const sealNote = s.sealed ? ' <span class="text-rose-400">[🔒 Bị phong ấn]</span>' : '';
+      return `<div><b>${s.name}</b> <span class="${fateColor}">[${s.fateIcon} ${s.fateName}]</span>${sealNote}: cược ${fmt(s.totalBet)} → lãi/lỗ <b class="${s.net >= 0 ? 'text-amber-300' : 'text-rose-400'}">${sign}${fmt(s.net)} xu</b></div>`;
     }).join('');
   } else {
     summaryBox.innerHTML = '';
   }
 
-  // Danh sách người chơi trên bàn + điều khiển mệnh cách thủ công & ngẫu nhiên
+  // Nhật ký vật phẩm / phong ấn / trộm
+  const logsBox = document.getElementById('actionLogsBox');
+  const logs = state.actionLogs || [];
+  if (logs.length > 0) {
+    logsBox.classList.remove('hidden');
+    logsBox.innerHTML = logs.map(l => `<div>• ${l.text}</div>`).join('');
+  } else {
+    logsBox.classList.add('hidden');
+  }
+
+  // Danh sách người chơi trên bàn + điều khiển mệnh cách & tặng vật phẩm
   document.getElementById('playerCount').textContent = playerList.length;
   const playersBox = document.getElementById('playersOnTable');
   if (playerList.length === 0) {
@@ -243,14 +314,19 @@ function renderAll(state) {
         .map(i => `${i.icon} ${fmt(p.bets[i.key])}`)
         .join(', ');
 
-      const fateControls = (isDealer && !p.isDealer)
+      const tags = [];
+      if (p.sealed) tags.push('<span class="px-1.5 py-0.5 rounded bg-rose-600/30 border border-rose-400 text-rose-200 text-[10px] font-black">🔒 Phong ấn</span>');
+      if (p.wardCharm) tags.push('<span class="px-1.5 py-0.5 rounded bg-sky-600/30 border border-sky-400 text-sky-200 text-[10px] font-black">🛡️ Hộ đạo</span>');
+
+      const adminControls = (isDealer && !p.isDealer)
         ? `
           <div class="mt-2 flex flex-wrap items-center gap-1.5">
             ${FATE_LIST.map(f => {
               const active = p.fateKey === f.key;
+              const disabledBySeal = p.sealed && f.kind === 'BUFF';
               return `
-                <button onclick="setPlayerFate('${p.id}', '${f.key}')"
-                  class="px-2 py-0.5 rounded-lg text-[10px] font-bold border transition ${
+                <button onclick="setPlayerFate('${p.id}', '${f.key}')" ${disabledBySeal ? 'disabled' : ''}
+                  class="px-2 py-0.5 rounded-lg text-[10px] font-bold border transition disabled:opacity-35 ${
                     active
                       ? 'bg-amber-400 text-stone-950 border-amber-300'
                       : 'bg-stone-700/90 hover:bg-stone-600 text-stone-200 border-stone-600'
@@ -264,14 +340,20 @@ function renderAll(state) {
               🎲 Ngẫu nhiên
             </button>
           </div>
+          <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <span class="text-[10px] text-amber-200 font-bold">🎁 Tặng đồ:</span>
+            <button onclick="giftItem('${p.id}', 'seal_charm')" class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-800/80 hover:bg-rose-700 text-rose-100">🔒 Phong ấn</button>
+            <button onclick="giftItem('${p.id}', 'thief_mask')" class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-purple-800/80 hover:bg-purple-700 text-purple-100">🎭 Đạo chích</button>
+            <button onclick="giftItem('${p.id}', 'ward_charm')" class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-sky-800/80 hover:bg-sky-700 text-sky-100">🛡️ Hộ đạo</button>
+          </div>
         `
         : '';
 
       return `
         <div class="bg-stone-800/90 border ${
-          fate.kind === 'BUFF'
-            ? 'border-emerald-500/60'
-            : (fate.kind === 'DEBUFF' ? 'border-rose-500/60' : (p.id === myId ? 'border-amber-400/70' : 'border-stone-700'))
+          p.sealed
+            ? 'border-rose-500/70'
+            : (fate.kind === 'BUFF' ? 'border-emerald-500/60' : (p.id === myId ? 'border-amber-400/70' : 'border-stone-700'))
         } rounded-xl px-3 py-2">
           <div class="flex items-center justify-between gap-2">
             <div>
@@ -279,6 +361,7 @@ function renderAll(state) {
                 <span>${p.isDealer ? '👑 ' : '🙋 '}${p.name}</span>
                 ${p.id === myId ? '<span class="text-[10px] text-amber-300">(Bạn)</span>' : ''}
                 <span class="px-1.5 py-0.5 rounded border text-[10px] ${getFateBadgeStyle(fate)}">${fate.icon} ${fate.name}</span>
+                ${tags.join('')}
               </div>
               <div class="text-[11px] text-amber-200/90 mt-0.5">
                 ${activeBets ? 'Đặt: ' + activeBets : 'Chưa đặt cược'}
@@ -286,7 +369,7 @@ function renderAll(state) {
             </div>
             <div class="text-right font-black text-amber-300">${fmt(p.coins)} xu</div>
           </div>
-          ${fateControls}
+          ${adminControls}
         </div>
       `;
     }).join('');
