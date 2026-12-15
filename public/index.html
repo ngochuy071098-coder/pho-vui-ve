@@ -8,15 +8,36 @@
   <script src="/socket.io/socket.io.js"></script>
   <style>
     body { user-select: none; -webkit-tap-highlight-color: transparent; font-family: system-ui, sans-serif; }
+
+    @keyframes fishFlyUp {
+      0% { transform: translateY(28px) scale(0.75) rotate(-8deg); opacity: 0.2; }
+      45% { transform: translateY(-14px) scale(1.15) rotate(6deg); opacity: 1; }
+      75% { transform: translateY(-6px) scale(1.05) rotate(-4deg); opacity: 1; }
+      100% { transform: translateY(-10px) scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    @keyframes rodBob {
+      0%, 100% { transform: rotate(-4deg); }
+      50% { transform: rotate(5deg); }
+    }
+
+    @keyframes waterRipple {
+      0%, 100% { transform: scaleX(0.95); opacity: 0.55; }
+      50% { transform: scaleX(1.08); opacity: 0.95; }
+    }
+
+    .anim-fish-fly { animation: fishFlyUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .anim-rod-bob { transform-origin: 18px 54px; animation: rodBob 1.6s ease-in-out infinite; }
+    .anim-ripple { transform-origin: center; animation: waterRipple 2.2s ease-in-out infinite; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center p-3">
 
-  <!-- MÀN HÌNH TẠO AVATAR & NHẬP MÔN -->
+  <!-- MÀN HÌNH TẠO AVATAR & CHỌN ĐẠO BÀO -->
   <div id="avatarModal" class="fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4">
     <div class="bg-slate-900 border-2 border-cyan-500/50 rounded-3xl p-5 w-full max-w-md space-y-4 shadow-2xl">
       <h1 class="text-xl font-black text-center text-cyan-300">🎣 VẠN ĐẠO TIÊN HỒ</h1>
-      <p class="text-xs text-center text-slate-300">Tùy chỉnh Avatar, chọn 4 bộ y phục theo giới tính & bắt đầu câu cá tu luyện</p>
+      <p class="text-xs text-center text-slate-300">Tùy chỉnh Avatar, chọn 4 đạo bào/tiên y theo giới tính & bắt đầu câu cá tu luyện</p>
 
       <div class="flex items-center justify-center gap-4 bg-slate-950/70 p-3 rounded-2xl border border-slate-800">
         <div id="previewAvatarBox"></div>
@@ -34,7 +55,7 @@
             <input id="hairColorInput" type="color" value="#1e293b" onchange="updatePreviewAvatar()" class="w-11 h-9 rounded-xl bg-slate-800 border border-slate-700 cursor-pointer" />
           </div>
           <div>
-            <label class="text-slate-400 font-bold">Y phục (4 mẫu theo giới tính)</label>
+            <label class="text-slate-400 font-bold">Đạo bào / Tiên y (4 mẫu theo giới tính)</label>
             <select id="outfitSelect" onchange="updatePreviewAvatar()" class="w-full mt-1 px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 font-bold"></select>
           </div>
         </div>
@@ -64,12 +85,28 @@
     <div class="flex items-center gap-2">
       <span id="myCoinsText" class="text-sm font-black px-3 py-1 rounded-xl bg-amber-400 text-slate-950">500 xu</span>
       <button onclick="openAvatarModal()" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300">
-        Đổi Avatar / Y phục
+        Đổi Đạo Bào / Avatar
       </button>
     </div>
   </header>
 
   <main class="w-full max-w-4xl space-y-3">
+
+    <!-- SÂN KHẤU HOẠT ẢNH NGỒI CÂU & CÁ BAY LÊN -->
+    <section class="bg-gradient-to-b from-sky-950 via-slate-900 to-cyan-950 border border-cyan-500/30 rounded-2xl p-4 space-y-3 overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-black uppercase text-cyan-300">🎬 Sân Khấu Tiên Hồ — Ngồi Câu & Cá Bay Lên</h2>
+          <p id="stageSubtitle" class="text-[11px] text-cyan-100/75">Đang an tọa bên bờ tiên hồ • Chọn cần câu & đạo tràng để tăng tỉ lệ</p>
+        </div>
+        <button id="castBtn" onclick="castLine()"
+          class="px-5 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg active:scale-95 transition">
+          🎣 QUĂNG CẦN CÂU (5s BỎ GIỎ)
+        </button>
+      </div>
+
+      <div id="fishingStageGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+    </section>
 
     <!-- CỬA SỔ CƯỚP CÁ TRONG 5 GIÂY -->
     <section id="stealAlertSection" class="hidden bg-rose-950/70 border-2 border-rose-500 rounded-2xl p-3 space-y-2 shadow-xl">
@@ -79,31 +116,20 @@
       <div id="activeCatchesList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
     </section>
 
-    <!-- KHU VỰC CÂU CÁ & ĐẠO TRÀNG (1%, 4%, 9%) -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 class="text-sm font-black uppercase text-cyan-300">🌊 Đạo Tràng Câu Cá (Cạnh Tranh Chỗ Ngồi)</h2>
-          <p class="text-[11px] text-slate-400">Tu vi cao hơn có thể đẩy người yếu hơn để giành đạo tràng có tỉ lệ câu cao hơn (+1%, +4%, +9%).</p>
-        </div>
-        <button id="castBtn" onclick="castLine()"
-          class="px-5 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg active:scale-95 transition">
-          🎣 QUĂNG CẦN CÂU (5s BỎ GIỎ)
-        </button>
+    <!-- KHU VỰC ĐẠO TRÀNG (1%, 4%, 9%) -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-black uppercase text-cyan-300">🌊 Đạo Tràng Câu Cá (+1%, +4%, +9%)</h2>
+        <span class="text-[11px] text-slate-400">Tu vi cao hơn đẩy người yếu hơn để giành chỗ</span>
       </div>
-
       <div id="dojoSpotsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs"></div>
-
-      <div id="lastCatchBanner" class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 text-xs text-amber-200">
-        Chưa kéo được cá nào trong phiên này.
-      </div>
     </section>
 
     <!-- 5 LOẠI CẦN CÂU -->
     <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
       <div class="flex items-center justify-between">
-        <h2 class="text-sm font-black uppercase text-amber-300">🪄 Pháp Khí Cần Câu (Tăng Tỉ Lệ Câu)</h2>
-        <span class="text-[11px] text-slate-400">Cần càng cao cấp, tỉ lệ cá hiếm & Jackpot càng lớn</span>
+        <h2 class="text-sm font-black uppercase text-amber-300">🪄 Pháp Khí Cần Câu & Vật Phẩm (Tăng Tỉ Lệ Câu)</h2>
+        <span class="text-[11px] text-slate-400">5 cấp cần câu từ Phàm phẩm đến Tiên thiên chí bảo</span>
       </div>
       <div id="rodsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs"></div>
     </section>
