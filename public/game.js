@@ -442,7 +442,66 @@ async function initImmortalMountain3D() {
     }
     animate3D();
   } catch (err) {
-    console.warn('3D init error:', err);
+    console.warn('3D init error, fallback canvas:', err);
+    const canvas = document.createElement('canvas');
+    canvas.width = container.clientWidth || 960;
+    canvas.height = container.clientHeight || 430;
+    canvas.className = 'w-full h-full block';
+    container.innerHTML = '';
+    container.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+
+    function renderFallback(now) {
+      requestAnimationFrame(renderFallback);
+      const t = (now || 0) * 0.001;
+      const cw = canvas.width;
+      const ch = canvas.height;
+
+      const grad = ctx.createLinearGradient(0, 0, 0, ch);
+      grad.addColorStop(0, '#09132c');
+      grad.addColorStop(1, '#1e1b4b');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, cw, ch);
+
+      // Đài Phi Thăng trung tâm
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(cw * 0.5, ch * 0.68, 95, 32, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 6 đỉnh núi vòng cung phía trên
+      const colors = ['#22c55e', '#38bdf8', '#c084fc', '#f97316', '#e0f2fe', '#facc15'];
+      for (let i = 0; i < 6; i++) {
+        const mx = cw * (0.14 + i * 0.144);
+        const my = ch * (0.42 - Math.sin((i / 5) * Math.PI) * 0.14) + Math.sin(t * 2 + i) * 3;
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.moveTo(mx - 42, ch * 0.62);
+        ctx.lineTo(mx, my);
+        ctx.lineTo(mx + 42, ch * 0.62);
+        ctx.closePath();
+        ctx.fill();
+
+        // Đám mây trên đỉnh núi
+        ctx.fillStyle = colors[i];
+        ctx.beginPath();
+        ctx.ellipse(mx, my, 24, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Hiển thị tên người chơi đang online
+      const plist = Object.values(latestState?.players || {});
+      plist.forEach((p, idx) => {
+        const px = cw * (0.14 + ((p.mountainId ?? idx) % 6) * 0.144);
+        const py = ch * (0.38 - Math.sin((((p.mountainId ?? idx) % 6) / 5) * Math.PI) * 0.14);
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 11px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`🧘 ${p.name} (Cấp ${p.level})`, px, py - 14);
+      });
+    }
+    renderFallback(0);
   }
 }
 
