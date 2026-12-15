@@ -42,7 +42,6 @@ function renderSeatedAnglerSvg(player, size = 66) {
   const rodColor = ROD_COLORS[player?.rodId] || '#4ade80';
   const hairColor = player?.hairColor || '#1e293b';
   const isFemale = player?.gender === 'female';
-
   return `
     <svg width="${size}" height="${size}" viewBox="0 0 80 80" class="shrink-0">
       <ellipse cx="42" cy="70" rx="28" ry="6" fill="#0ea5e9" fill-opacity="0.35" class="anim-ripple"/>
@@ -119,7 +118,6 @@ function enterWorld() {
   const gender = document.getElementById('genderSelect').value;
   const outfitId = document.getElementById('outfitSelect').value;
   const hairColor = document.getElementById('hairColorInput').value;
-
   if (!hasEntered) {
     socket.emit('enterWorld', { name, gender, outfitId, hairColor });
     hasEntered = true;
@@ -208,6 +206,10 @@ function renderAll(state) {
   // Bảng thông báo khi HP về 0
   const deathModal = document.getElementById('deathModal');
   if (me && (me.isDead || (me.hp || 0) <= 0)) {
+    const deathMsgEl = document.getElementById('deathModalMessage');
+    if (deathMsgEl) {
+      deathMsgEl.textContent = `${me.name} đạo hữu không tranh nổi với thiên đạo, âu cũng là số`;
+    }
     deathModal.classList.remove('hidden');
   } else {
     deathModal.classList.add('hidden');
@@ -224,7 +226,6 @@ function renderAll(state) {
     document.getElementById('myExpText').textContent = fmt(me.exp);
     document.getElementById('myFishCountText').textContent = fmt(me.fishCount);
     document.getElementById('myCoinsText').textContent = `${fmt(me.coins)} xu`;
-
     const hpPct = Math.max(0, Math.min(100, Math.round(((me.hp || 0) / Math.max(1, me.maxHp || 200)) * 100)));
     const mpPct = Math.max(0, Math.min(100, Math.round(((me.mp || 0) / Math.max(1, me.maxMp || 100)) * 100)));
     document.getElementById('myHpText').textContent = `${fmt(me.hp)} / ${fmt(me.maxHp)}`;
@@ -252,11 +253,11 @@ function renderAll(state) {
   const prevTarget = attackSelect.value;
   const otherPlayers = playerList.filter(p => p.id !== myId);
   attackSelect.innerHTML = otherPlayers.length > 0
-    ? otherPlayers.map(p => `<option value="${p.id}">Mục tiêu: ${p.name} (HP ${fmt(p.hp)})</option>`).join('')
+    ? otherPlayers.map(p => `<option value="${p.id}">Mục tiêu: ${p.name} (Cấp ${p.level} • HP ${fmt(p.hp)})</option>`).join('')
     : '<option value="">Tụ lực xung quanh</option>';
   if (prevTarget && otherPlayers.some(p => p.id === prevTarget)) attackSelect.value = prevTarget;
 
-  // Nút bật Tu la kim thân (chỉ dùng được 1 lần, tiêu tốn MP)
+  // Nút bật Tu la kim thân
   const shieldBtn = document.getElementById('tuLaShieldBtn');
   if (!me) {
     shieldBtn.disabled = true;
@@ -277,14 +278,12 @@ function renderAll(state) {
   // Danh sách 6 công pháp tấn công + 1 công pháp phòng ngự
   const attackTechs = techniques.filter(t => t.type === 'ATTACK');
   const defenseTechs = techniques.filter(t => t.type === 'DEFENSE');
-
   document.getElementById('techniquesGrid').innerHTML = [
     ...attackTechs.map(t => {
       const learned = me?.learnedTechs?.includes(t.id);
       const enoughLevel = (me?.level || 1) >= t.minLevel;
       const enoughMp = (me?.mp || 0) >= t.mpCost;
       const canCast = Boolean(me && !me.isDead && learned && enoughLevel && enoughMp);
-
       return `
         <div class="bg-slate-950/80 border ${learned ? 'border-rose-500/50' : 'border-slate-800'} rounded-2xl p-3 flex flex-col justify-between space-y-2">
           <div>
@@ -306,7 +305,6 @@ function renderAll(state) {
       const learned = me?.learnedTechs?.includes(t.id);
       const enoughLevel = (me?.level || 1) >= t.minLevel;
       const canUse = Boolean(me && !me.isDead && learned && enoughLevel && !me.tuLaKimThanActive && !me.tuLaKimThanUsed);
-
       return `
         <div class="bg-slate-950/80 border border-purple-500/50 rounded-2xl p-3 flex flex-col justify-between space-y-2">
           <div>
@@ -331,7 +329,6 @@ function renderAll(state) {
   stageGrid.innerHTML = dojos.map(d => {
     const holder = playerList.find(p => p.dojoSpot === d.id);
     const catchItem = holder ? activeCatches.find(c => c.ownerId === holder.id) : null;
-
     if (!holder) {
       return `
         <div class="bg-slate-950/65 border border-dashed border-slate-700 rounded-2xl p-2.5 flex flex-col items-center justify-center min-h-[138px] text-center">
@@ -340,9 +337,7 @@ function renderAll(state) {
         </div>
       `;
     }
-
     const outfitObj = getOutfitObj(holder.gender, holder.outfitId);
-
     const flyingFishHtml = catchItem
       ? `
         <div key="${catchItem.catchId}" class="anim-fish-fly flex flex-col items-center justify-center bg-slate-950/90 border-2 ${
@@ -360,7 +355,6 @@ function renderAll(state) {
           <div class="text-sky-300 font-bold">MP ${fmt(holder.mp)}</div>
         </div>
       `;
-
     return `
       <div class="bg-slate-950/75 border ${holder.tuLaKimThanActive ? 'border-purple-400' : (holder.id === myId ? 'border-cyan-400' : 'border-slate-800')} rounded-2xl p-2 flex flex-col justify-between min-h-[138px]">
         <div class="flex items-center justify-between text-[10px] font-black gap-1">
@@ -387,14 +381,20 @@ function renderAll(state) {
     document.getElementById('activeCatchesList').innerHTML = stealTargets.map(c => {
       const ownerObj = playersMap[c.ownerId];
       const ownerShielded = Boolean(ownerObj?.tuLaKimThanActive);
-      const canSteal = me.powerScore >= c.ownerPower;
+      const ownerLevel = ownerObj?.level || 1;
+      const myLevel = me.level || 1;
+      const levelDiff = Math.max(0, myLevel - ownerLevel);
+      const mpLossPct = Math.max(0, 10 - levelDiff);
+      const estMpCost = Math.floor((me.maxMp || 100) * (mpLossPct / 100));
+      const canSteal = me.powerScore >= c.ownerPower && (me.mp || 0) >= estMpCost;
       return `
         <div class="flex items-center justify-between gap-2 bg-slate-900/95 border border-rose-500/50 rounded-xl p-2.5">
           <div class="flex items-center gap-2">
             <span class="text-2xl anim-fish-fly">${c.fish.icon}</span>
             <div>
               <div class="font-bold text-white">${c.fish.name} (${fmt(c.fish.price)} xu)</div>
-              <div class="text-[11px] text-rose-200">Của: <b>${c.ownerName}</b> (Lực ${c.ownerPower}) • Còn <b>${c.secondsLeft}s</b></div>
+              <div class="text-[11px] text-rose-200">Của: <b>${c.ownerName}</b> (Cấp ${ownerLevel} • Lực ${c.ownerPower}) • Còn <b>${c.secondsLeft}s</b></div>
+              <div class="text-[10px] text-sky-300">Tốn <b>${estMpCost} MP</b> (${mpLossPct}% MP) • Chủ cá không mất HP</div>
             </div>
           </div>
           <button onclick="stealCatch('${c.catchId}')" ${canSteal ? '' : 'disabled'}
@@ -413,7 +413,6 @@ function renderAll(state) {
     const holder = playerList.find(p => p.dojoSpot === d.id);
     const isMine = holder && holder.id === myId;
     const canPush = me && !me.isDead && holder && !isMine && me.powerScore > holder.powerScore;
-
     return `
       <div class="bg-slate-950/80 border ${isMine ? 'border-cyan-400' : 'border-slate-800'} rounded-2xl p-2.5 flex flex-col justify-between space-y-2">
         <div>
@@ -442,7 +441,6 @@ function renderAll(state) {
     const owned = me?.ownedRods?.includes(r.id);
     const equipped = me?.rodId === r.id;
     const canAfford = me && me.coins >= r.price;
-
     return `
       <div class="bg-slate-950/80 border ${equipped ? 'border-amber-400' : 'border-slate-800'} rounded-2xl p-3 flex flex-col justify-between space-y-2">
         <div class="space-y-1">
