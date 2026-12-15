@@ -37,7 +37,7 @@ function getOutfitObj(gender, outfitId) {
   return list.find(o => o.id === outfitId) || list[0];
 }
 
-function renderSeatedAnglerSvg(player, size = 76) {
+function renderSeatedAnglerSvg(player, size = 66) {
   const outfit = getOutfitObj(player?.gender, player?.outfitId);
   const rodColor = ROD_COLORS[player?.rodId] || '#4ade80';
   const hairColor = player?.hairColor || '#1e293b';
@@ -133,6 +133,10 @@ socket.on('entered', ({ id }) => {
   myId = id;
 });
 
+function revivePlayer() {
+  socket.emit('revivePlayer');
+}
+
 function adminBlessExp() {
   const targetId = document.getElementById('blessTargetSelect')?.value;
   if (!targetId) return;
@@ -143,8 +147,8 @@ function recoverMpWithExp() {
   socket.emit('recoverMpWithExp');
 }
 
-function toggleTuLaKimThan() {
-  socket.emit('toggleTuLaKimThan');
+function activateTuLaKimThan() {
+  socket.emit('activateTuLaKimThan');
 }
 
 function castAttackTechnique(techId) {
@@ -201,6 +205,14 @@ function renderAll(state) {
 
   renderSkillBanner(state.skillEffectBanner);
 
+  // Bảng thông báo khi HP về 0
+  const deathModal = document.getElementById('deathModal');
+  if (me && (me.isDead || (me.hp || 0) <= 0)) {
+    deathModal.classList.remove('hidden');
+  } else {
+    deathModal.classList.add('hidden');
+  }
+
   // Header & thanh HP / MP
   if (me) {
     const outfitObj = getOutfitObj(me.gender, me.outfitId);
@@ -244,13 +256,21 @@ function renderAll(state) {
     : '<option value="">Tụ lực xung quanh</option>';
   if (prevTarget && otherPlayers.some(p => p.id === prevTarget)) attackSelect.value = prevTarget;
 
-  // Nút bật/tắt Tu la kim thân
+  // Nút bật Tu la kim thân (chỉ dùng được 1 lần, tiêu tốn MP)
   const shieldBtn = document.getElementById('tuLaShieldBtn');
-  if (me?.tuLaKimThanActive) {
-    shieldBtn.textContent = '🛡️ Tu la kim thân: ĐANG BẬT (-35 MP)';
-    shieldBtn.className = 'px-3.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs shadow';
+  if (!me) {
+    shieldBtn.disabled = true;
+  } else if (me.tuLaKimThanActive) {
+    shieldBtn.textContent = '🛡️ Tu la kim thân: ĐANG BẬT (1 LẦN)';
+    shieldBtn.disabled = true;
+    shieldBtn.className = 'px-3.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs shadow opacity-80';
+  } else if (me.tuLaKimThanUsed) {
+    shieldBtn.textContent = '🛡️ Tu la kim thân: ĐÃ DÙNG (HẾT LƯỢT)';
+    shieldBtn.disabled = true;
+    shieldBtn.className = 'px-3.5 py-1.5 rounded-xl bg-slate-800 text-slate-400 font-black text-xs border border-slate-700 opacity-60';
   } else {
-    shieldBtn.textContent = '🛡️ Tu la kim thân: TẮT (-35 MP)';
+    shieldBtn.textContent = '🛡️ Bật Tu la kim thân (1 lần • -45 MP)';
+    shieldBtn.disabled = false;
     shieldBtn.className = 'px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-xs shadow';
   }
 
@@ -263,7 +283,7 @@ function renderAll(state) {
       const learned = me?.learnedTechs?.includes(t.id);
       const enoughLevel = (me?.level || 1) >= t.minLevel;
       const enoughMp = (me?.mp || 0) >= t.mpCost;
-      const canCast = Boolean(me && learned && enoughLevel && enoughMp);
+      const canCast = Boolean(me && !me.isDead && learned && enoughLevel && enoughMp);
 
       return `
         <div class="bg-slate-950/80 border ${learned ? 'border-rose-500/50' : 'border-slate-800'} rounded-2xl p-3 flex flex-col justify-between space-y-2">
@@ -285,26 +305,28 @@ function renderAll(state) {
     ...defenseTechs.map(t => {
       const learned = me?.learnedTechs?.includes(t.id);
       const enoughLevel = (me?.level || 1) >= t.minLevel;
+      const canUse = Boolean(me && !me.isDead && learned && enoughLevel && !me.tuLaKimThanActive && !me.tuLaKimThanUsed);
+
       return `
         <div class="bg-slate-950/80 border border-purple-500/50 rounded-2xl p-3 flex flex-col justify-between space-y-2">
           <div>
             <div class="flex items-center justify-between gap-1">
-              <span class="font-black text-purple-300">🛡️ ${t.name} (Phòng ngự)</span>
+              <span class="font-black text-purple-300">🛡️ ${t.name} (1 Lần)</span>
               <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-black text-[10px]">Cấp ${t.minLevel}+</span>
             </div>
-            <div class="text-[11px] text-slate-300 mt-1">Chống mọi đòn tấn công • Bật/Tắt: <b class="text-sky-300">${t.mpToggleCost} MP</b></div>
-            <div class="text-[10px] text-slate-400 mt-0.5">Câu rơi: ${t.dropChance}% • ${learned ? '<span class="text-emerald-300">Đã học</span>' : '<span class="text-slate-500">Chưa câu được</span>'}</div>
+            <div class="text-[11px] text-slate-300 mt-1">Chống 1 đòn tấn công/cướp • Tiêu tốn: <b class="text-sky-300">${t.mpCost} MP</b></div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Trạng thái: ${me?.tuLaKimThanUsed ? '<b class="text-rose-300">Đã dùng hết lượt</b>' : (me?.tuLaKimThanActive ? '<b class="text-amber-300">Đang bật (chờ đỡ 1 đòn)</b>' : '<b class="text-emerald-300">Sẵn sàng bật 1 lần</b>')}</div>
           </div>
-          <button onclick="toggleTuLaKimThan()" ${me && learned && enoughLevel ? '' : 'disabled'}
+          <button onclick="activateTuLaKimThan()" ${canUse ? '' : 'disabled'}
             class="w-full py-1.5 rounded-xl font-black text-[11px] bg-purple-600 hover:bg-purple-500 text-white disabled:opacity-35">
-            ${me?.tuLaKimThanActive ? 'Tắt Tu la kim thân' : 'Bật Tu la kim thân'}
+            ${me?.tuLaKimThanUsed ? 'Đã dùng (1/1)' : (me?.tuLaKimThanActive ? 'Đang bật (1/1)' : 'Bật Tu la kim thân (-45 MP)')}
           </button>
         </div>
       `;
     })
   ].join('');
 
-  // Sân khấu hoạt ảnh ngồi câu + cá bay lên
+  // Sân khấu hoạt ảnh 5 chỗ câu + cá bay lên
   const stageGrid = document.getElementById('fishingStageGrid');
   stageGrid.innerHTML = dojos.map(d => {
     const holder = playerList.find(p => p.dojoSpot === d.id);
@@ -312,47 +334,45 @@ function renderAll(state) {
 
     if (!holder) {
       return `
-        <div class="bg-slate-950/65 border border-dashed border-slate-700 rounded-2xl p-3 flex flex-col items-center justify-center min-h-[146px] text-center">
-          <div class="text-xs font-black text-cyan-300/80">${d.name}</div>
-          <div class="text-[11px] text-slate-500 mt-1">Chưa có tu sĩ ngồi câu (+${Math.round(d.rateBonus * 100)}%)</div>
+        <div class="bg-slate-950/65 border border-dashed border-slate-700 rounded-2xl p-2.5 flex flex-col items-center justify-center min-h-[138px] text-center">
+          <div class="text-[11px] font-black text-cyan-300/80">${d.name}</div>
+          <div class="text-[10px] text-slate-500 mt-1">Chỗ trống (+${Math.round(d.rateBonus * 100)}%)</div>
         </div>
       `;
     }
 
     const outfitObj = getOutfitObj(holder.gender, holder.outfitId);
-    const rodObj = rods.find(r => r.id === holder.rodId) || rods[0];
 
     const flyingFishHtml = catchItem
       ? `
         <div key="${catchItem.catchId}" class="anim-fish-fly flex flex-col items-center justify-center bg-slate-950/90 border-2 ${
           catchItem.fish.tier === 'jackpot' ? 'border-amber-400' : 'border-cyan-400'
-        } rounded-2xl px-2.5 py-1.5 shadow-lg">
-          <span class="text-3xl leading-none">${catchItem.fish.icon}</span>
-          <span class="text-[10px] font-black text-amber-300 mt-0.5 truncate max-w-[115px]">${catchItem.fish.name}</span>
-          ${catchItem.droppedTech ? `<span class="text-[9px] font-black text-purple-300">+ ${catchItem.droppedTech.name}</span>` : ''}
-          <span class="text-[9px] font-bold text-rose-300">Bỏ giỏ sau ${catchItem.secondsLeft}s</span>
+        } rounded-xl px-2 py-1 shadow-lg">
+          <span class="text-2xl leading-none">${catchItem.fish.icon}</span>
+          <span class="text-[9px] font-black text-amber-300 mt-0.5 truncate max-w-[85px]">${catchItem.fish.name}</span>
+          <span class="text-[9px] font-bold text-rose-300">${catchItem.secondsLeft}s</span>
         </div>
       `
       : `
-        <div class="text-[10px] text-cyan-200/70 bg-slate-950/50 border border-slate-800 rounded-xl px-2 py-1 text-center">
-          <div>${rodObj ? rodObj.name : 'Thanh Trúc Câu'}</div>
-          <div class="text-slate-400">${outfitObj.label}</div>
-          <div class="text-rose-300 font-bold mt-0.5">HP ${fmt(holder.hp)} • MP ${fmt(holder.mp)}</div>
+        <div class="text-[9px] text-cyan-200/75 bg-slate-950/50 border border-slate-800 rounded-xl px-1.5 py-1 text-center leading-tight">
+          <div class="truncate max-w-[82px]">${outfitObj.label}</div>
+          <div class="text-rose-300 font-bold mt-0.5">HP ${fmt(holder.hp)}</div>
+          <div class="text-sky-300 font-bold">MP ${fmt(holder.mp)}</div>
         </div>
       `;
 
     return `
-      <div class="bg-slate-950/75 border ${holder.tuLaKimThanActive ? 'border-purple-400' : (holder.id === myId ? 'border-cyan-400' : 'border-slate-800')} rounded-2xl p-2.5 flex flex-col justify-between min-h-[146px]">
-        <div class="flex items-center justify-between text-[10px] font-black">
+      <div class="bg-slate-950/75 border ${holder.tuLaKimThanActive ? 'border-purple-400' : (holder.id === myId ? 'border-cyan-400' : 'border-slate-800')} rounded-2xl p-2 flex flex-col justify-between min-h-[138px]">
+        <div class="flex items-center justify-between text-[10px] font-black gap-1">
           <span class="text-cyan-300 truncate">${d.name}</span>
-          <span class="text-purple-300 shrink-0">Cấp ${holder.level} • ${holder.realmName}</span>
+          <span class="text-purple-300 shrink-0">Cấp ${holder.level}</span>
         </div>
-        <div class="flex items-center justify-between gap-1 my-1">
-          ${renderSeatedAnglerSvg(holder, 74)}
+        <div class="flex items-center justify-between gap-1 my-0.5">
+          ${renderSeatedAnglerSvg(holder, 62)}
           ${flyingFishHtml}
         </div>
-        <div class="flex items-center justify-between text-[11px]">
-          <span class="font-bold text-white truncate">${holder.isAdmin ? '👑 ' : ''}${holder.name} ${holder.tuLaKimThanActive ? '🛡️' : ''}</span>
+        <div class="flex items-center justify-between text-[10px] gap-1">
+          <span class="font-bold text-white truncate">${holder.isAdmin ? '👑 ' : ''}${holder.name}</span>
           <span class="font-black text-amber-300 shrink-0">${fmt(holder.coins)} xu</span>
         </div>
       </div>
@@ -362,12 +382,12 @@ function renderAll(state) {
   // Cửa sổ cướp cá trong 5 giây
   const stealTargets = activeCatches.filter(c => c.ownerId !== myId);
   const stealSection = document.getElementById('stealAlertSection');
-  if (stealTargets.length > 0 && me) {
+  if (stealTargets.length > 0 && me && !me.isDead) {
     stealSection.classList.remove('hidden');
     document.getElementById('activeCatchesList').innerHTML = stealTargets.map(c => {
       const ownerObj = playersMap[c.ownerId];
       const ownerShielded = Boolean(ownerObj?.tuLaKimThanActive);
-      const canSteal = me.powerScore >= c.ownerPower && !ownerShielded;
+      const canSteal = me.powerScore >= c.ownerPower;
       return `
         <div class="flex items-center justify-between gap-2 bg-slate-900/95 border border-rose-500/50 rounded-xl p-2.5">
           <div class="flex items-center gap-2">
@@ -379,7 +399,7 @@ function renderAll(state) {
           </div>
           <button onclick="stealCatch('${c.catchId}')" ${canSteal ? '' : 'disabled'}
             class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-[11px] shrink-0 disabled:opacity-40">
-            ${ownerShielded ? 'Kim thân hộ thể' : 'Đạo hữu, vật này có cơ duyên với ta!'}
+            ${ownerShielded ? 'Kim thân đỡ (1 lần)' : 'Đạo hữu, vật này có cơ duyên với ta!'}
           </button>
         </div>
       `;
@@ -388,30 +408,30 @@ function renderAll(state) {
     stealSection.classList.add('hidden');
   }
 
-  // 3 Đạo tràng
+  // 5 Chỗ câu
   document.getElementById('dojoSpotsGrid').innerHTML = dojos.map(d => {
     const holder = playerList.find(p => p.dojoSpot === d.id);
     const isMine = holder && holder.id === myId;
-    const canPush = me && holder && !isMine && me.powerScore > holder.powerScore;
+    const canPush = me && !me.isDead && holder && !isMine && me.powerScore > holder.powerScore;
 
     return `
-      <div class="bg-slate-950/80 border ${isMine ? 'border-cyan-400' : 'border-slate-800'} rounded-2xl p-3 flex flex-col justify-between space-y-2">
+      <div class="bg-slate-950/80 border ${isMine ? 'border-cyan-400' : 'border-slate-800'} rounded-2xl p-2.5 flex flex-col justify-between space-y-2">
         <div>
-          <div class="flex items-center justify-between">
-            <span class="font-black text-cyan-300">${d.name}</span>
-            <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-black">+${Math.round(d.rateBonus * 100)}%</span>
+          <div class="flex items-center justify-between gap-1">
+            <span class="font-black text-cyan-300 truncate">${d.name}</span>
+            <span class="px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-black shrink-0">+${Math.round(d.rateBonus * 100)}%</span>
           </div>
-          <div class="mt-2 text-slate-300">
+          <div class="mt-1.5 text-[11px] text-slate-300">
             ${holder
-              ? `Đang ngồi: <b class="text-white">${holder.name}</b> <span class="text-purple-300">[${holder.realmName} • Lực ${holder.powerScore}]</span>`
+              ? `<b class="text-white">${holder.name}</b> <span class="text-purple-300">[Cấp ${holder.level} • Lực ${holder.powerScore}]</span>`
               : '<span class="text-slate-500">Chỗ trống</span>'}
           </div>
         </div>
-        <button onclick="claimDojoSpot(${d.id})" ${!me || isMine || (holder && !canPush) ? 'disabled' : ''}
+        <button onclick="claimDojoSpot(${d.id})" ${!me || me.isDead || isMine || (holder && !canPush) ? 'disabled' : ''}
           class="w-full py-1.5 rounded-xl font-black text-[11px] transition disabled:opacity-40 ${
             !holder ? 'bg-cyan-500 text-slate-950 hover:bg-cyan-400' : 'bg-amber-500 text-slate-950 hover:bg-amber-400'
           }">
-          ${isMine ? '✓ Đang ngồi đây' : (!holder ? 'Ngồi đạo tràng này' : (canPush ? '💥 Đẩy & Giành chỗ' : 'Tu vi chưa đủ để đẩy'))}
+          ${isMine ? '✓ Đang ngồi' : (!holder ? 'Ngồi chỗ này' : (canPush ? '💥 Đẩy & Giành' : 'Tu vi chưa đủ'))}
         </button>
       </div>
     `;
@@ -435,7 +455,7 @@ function renderAll(state) {
           <p class="text-[11px] text-slate-300"><b>Năng lực:</b> ${r.ability}</p>
           <p class="text-[11px] text-slate-400"><b>Đặc điểm:</b> ${r.trait}</p>
         </div>
-        <button onclick="buyOrEquipRod('${r.id}')" ${!me || equipped || (!owned && !canAfford) ? 'disabled' : ''}
+        <button onclick="buyOrEquipRod('${r.id}')" ${!me || me.isDead || equipped || (!owned && !canAfford) ? 'disabled' : ''}
           class="w-full py-1.5 rounded-xl font-black text-[11px] bg-amber-500 hover:bg-amber-400 text-slate-950 disabled:opacity-40">
           ${equipped ? '✓ Đang trang bị' : (owned ? 'Trang bị cần này' : (canAfford ? `Mua (${fmt(r.price)} xu)` : `Cần ${fmt(r.price)} xu`))}
         </button>
