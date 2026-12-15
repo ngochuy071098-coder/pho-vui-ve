@@ -11,14 +11,14 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const ITEMS = ['nai', 'bau', 'ga', 'ca', 'cua', 'tom'];
 const INITIAL_COINS = 10000;
+const REFILL_AMOUNT = 10000;
 
 let dealerId = null;
-const players = {}; // { socketId: { id, name, isDealer, coins, bets: { nai: 0... } } }
+const players = {}; // { socketId: { id, name, isDealer, coins, bets, luckyCharm, lastWin } }
+const pendingRefills = {}; // { socketId: { id, name, amount, requestedAt } }
 
-// Tỉ lệ thắng do nhà cái quy định (hệ số trả thưởng cho mỗi 1 xu thắng, vd 1 = ăn 1:1, 2 = ăn 1:2, 0.5 = ăn 0.5)
-// Trọng số ra mặt (weight) để nhà cái điều chỉnh xác suất xuất hiện (mặc định bằng nhau = 100)
 let oddsConfig = {
-  payoutMultiplier: 1, // 1 nghĩa là đặt 1000 thắng được 1000 lãi (+ gốc = 2000)
+  payoutMultiplier: 1,
   weights: { nai: 100, bau: 100, ga: 100, ca: 100, cua: 100, tom: 100 }
 };
 
@@ -55,6 +55,7 @@ function getPublicState() {
   return {
     dealerId,
     players,
+    pendingRefills: Object.values(pendingRefills),
     oddsConfig,
     roundState
   };
@@ -80,6 +81,7 @@ io.on('connection', (socket) => {
       isDealer: asDealer,
       coins: INITIAL_COINS,
       bets: { nai: 0, bau: 0, ga: 0, ca: 0, cua: 0, tom: 0 },
+      luckyCharm: false,
       lastWin: 0
     };
 
@@ -87,7 +89,6 @@ io.on('connection', (socket) => {
     broadcastState();
   });
 
-  // Nhà cái nhận chức hoặc nhường chức
   socket.on('claimDealer', () => {
     if (!players[socket.id]) return;
     if (!dealerId || dealerId === socket.id) {
@@ -99,7 +100,6 @@ io.on('connection', (socket) => {
     }
   });
 
-  // Nhà cái cập nhật tỉ lệ thắng & trọng số từng ô
   socket.on('updateOdds', (newConfig) => {
     if (socket.id !== dealerId) return;
     const mult = Number(newConfig.payoutMultiplier);
@@ -117,7 +117,46 @@ io.on('connection', (socket) => {
     broadcastState();
   });
 
-  // Người chơi đặt cược trong pha BETTING
+  // Người chơi gửi yêu cầu +10.000 xu cho Admin duyệt
+  socket.on('requestRefill', () => {
+    const p = players[socket.id];
+    if (!p) return;
+    if (p.isDealer) {
+      p.coins += REFILL_AMOUNT;
+      broadcastState();
+      return;
+    }
+    pendingRefills[socket.id] = {
+      id: socket.id,
+      name: p.name,
+      amount: REFILL_AMOUNT,
+      requestedAt: Date.now()
+    };
+    broadcastState();
+  });
+
+  // Admin duyệt hoặc từ chối yêu cầu +10.000 xu
+  socket.on('resolveRefill', ({ targetId, approved }) => {
+    if (socket.id !== dealerId) return;
+    const req = pendingRefills[targetId];
+    if (!req) return;
+
+    if (approved && players[targetId]) {
+      players[targetId].coins += req.amount;
+    }
+    delete pendingRefills[targetId];
+    broadcastState();
+  });
+
+  // Admin buff / tắt bùa may mắn x2 tỉ lệ đậu cho từng người chơi
+  socket.on('toggleLuckyCharm', (targetId) => {
+    if (socket.id !== dealerId) return;
+    const target = players[targetId];
+    if (!target || target.isDealer) return;
+    target.luckyCharm = !target.luckyCharm;
+    broadcastState();
+  });
+
   socket.on('placeBet', ({ item, amount }) => {
     const p = players[socket.id];
     if (!p || roundState.status !== 'BETTING') return;
@@ -130,7 +169,6 @@ io.on('connection', (socket) => {
     broadcastState();
   });
 
-  // Người chơi xóa cược ván hiện tại (hoàn lại tiền khi chưa xổ)
   socket.on('clearMyBets', () => {
     const p = players[socket.id];
     if (!p || roundState.status !== 'BETTING') return;
@@ -143,7 +181,6 @@ io.on('connection', (socket) => {
     broadcastState();
   });
 
-  // Nhà cái bấm xổ / mở bát
   socket.on('openDice', () => {
     if (socket.id !== dealerId || roundState.status !== 'BETTING') return;
 
@@ -154,15 +191,17 @@ io.on('connection', (socket) => {
     const summary = [];
     for (const p of Object.values(players)) {
       let totalBet = 0;
-      let winPayout = 0; // Tổng tiền nhận lại (gốc trúng + tiền thắng theo hệ số nhà cái)
+      let winPayout = 0;
+      const charmFactor = p.luckyCharm ? 2 : 1;
 
       for (const item of ITEMS) {
         const bet = p.bets[item] || 0;
         totalBet += bet;
         if (bet > 0) {
-          const matchCount = dice.filter(d => d === item).length;
-          if (matchCount > 0) {
-            const profit = Math.round(bet * matchCount * oddsConfig.payoutMultiplier);
+          const rawMatches = dice.filter(d => d === item).length;
+          if (rawMatches > 0) {
+            const effectiveMatches = rawMatches * charmFactor;
+            const profit = Math.round(bet * effectiveMatches * oddsConfig.payoutMultiplier);
             winPayout += bet + profit;
           }
         }
@@ -176,6 +215,7 @@ io.on('connection', (socket) => {
         summary.push({
           name: p.name,
           isDealer: p.isDealer,
+          hadCharm: Boolean(p.luckyCharm),
           totalBet,
           winPayout,
           net
@@ -187,28 +227,21 @@ io.on('connection', (socket) => {
     broadcastState();
   });
 
-  // Nhà cái mở ván mới (reset cược của ván cũ)
   socket.on('newRound', () => {
     if (socket.id !== dealerId) return;
     roundState.status = 'BETTING';
     roundState.lastRoundSummary = [];
     for (const p of Object.values(players)) {
       p.bets = { nai: 0, bau: 0, ga: 0, ca: 0, cua: 0, tom: 0 };
+      p.luckyCharm = false;
       p.lastWin = 0;
     }
     broadcastState();
   });
 
-  // Cấp lại 10.000 xu nếu người chơi hết tiền hoặc muốn nạp lại
-  socket.on('refillCoins', () => {
-    const p = players[socket.id];
-    if (!p) return;
-    p.coins = INITIAL_COINS;
-    broadcastState();
-  });
-
   socket.on('disconnect', () => {
     delete players[socket.id];
+    delete pendingRefills[socket.id];
     if (dealerId === socket.id) {
       const remaining = Object.keys(players);
       dealerId = remaining.length > 0 ? remaining[0] : null;
