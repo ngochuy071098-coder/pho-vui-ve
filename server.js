@@ -9,669 +9,422 @@ const io = new Server(server);
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-const ITEMS = ['nai', 'bau', 'ga', 'ca', 'cua', 'tom'];
-const INITIAL_COINS = 50000;
-const REFILL_AMOUNT = 10000;
-const GOD_THRESHOLD = 1000000;
-const BETTING_DURATION = 15;
-const PREP_DURATION = 15;
+const REALMS = [
+  { name: 'Luyện khí', power: 1, expReq: 0 },
+  { name: 'Trúc cơ', power: 2, expReq: 120 },
+  { name: 'Kim đan', power: 3, expReq: 300 },
+  { name: 'Nguyên anh', power: 4, expReq: 600 },
+  { name: 'Độ kiếp', power: 5, expReq: 1050 },
+  { name: 'Hoá thần', power: 6, expReq: 1700 },
+  { name: 'Hợp thể', power: 7, expReq: 2600 },
+  { name: 'Đạo thừa', power: 8, expReq: 3800 },
+  { name: 'Địa tiên', power: 9, expReq: 5400 },
+  { name: 'Thái ất kim tiên', power: 10, expReq: 7500 },
+  { name: 'Đại la kim tiên', power: 11, expReq: 10200 },
+  { name: 'Thái cổ tiên', power: 12, expReq: 13600 },
+  { name: 'Chuẩn đế', power: 13, expReq: 18000 },
+  { name: 'Chuẩn thánh', power: 14, expReq: 24000 },
+  { name: 'Đạo tổ', power: 15, expReq: 32000 }
+];
 
-const SHOP_ITEMS = {
-  seal_charm: {
-    key: 'seal_charm',
-    name: 'Bùa phong ấn',
-    icon: '🔒',
-    price: 25000,
-    desc: 'Dùng 1 lần khi đặt cược: cấm buff, cấm gôm & mọi tính năng trừ đặt cược và debuff'
+const RODS = [
+  {
+    id: 'thanh_truc',
+    name: 'Thanh Trúc Câu',
+    grade: 'Phàm phẩm – Cấp thấp',
+    price: 0,
+    rateBonus: 0.05,
+    material: 'Trúc xanh trăm năm.',
+    ability: 'Câu cá linh cấp thấp tại linh tuyền, hồ nước.',
+    trait: 'Nhẹ, dễ sử dụng, linh lực yếu.'
   },
-  thief_mask: {
-    key: 'thief_mask',
-    name: 'Mặt nạ đạo chích',
-    icon: '🎭',
-    price: 70000,
-    desc: 'Dùng 1 lần khi đặt cược: trộm 25% số tiền đang cược trên bàn của người khác ngẫu nhiên'
+  {
+    id: 'huyen_thiet',
+    name: 'Huyền Thiết Câu',
+    grade: 'Linh khí – Trung cấp',
+    price: 1500,
+    rateBonus: 0.12,
+    material: 'Huyền thiết nghìn năm.',
+    ability: 'Câu linh ngư, yêu ngư cấp thấp và trung cấp.',
+    trait: 'Chịu được sức kéo của yêu thú dưới nước.'
   },
-  ward_charm: {
-    key: 'ward_charm',
-    name: 'Bùa hộ đạo',
-    icon: '🛡️',
-    price: 90000,
-    desc: 'Dùng 1 lần khi đặt cược: chống lại mọi đòn tấn công từ vật phẩm khác'
+  {
+    id: 'long_cot',
+    name: 'Long Cốt Câu',
+    grade: 'Bảo khí – Cao cấp',
+    price: 6000,
+    rateBonus: 0.22,
+    material: 'Xương giao long kết hợp gân linh thú.',
+    ability: 'Câu giao long, linh thú và dị chủng dưới biển sâu.',
+    trait: 'Có thể tự hấp thu linh khí để tăng lực kéo.'
+  },
+  {
+    id: 'cuu_thien',
+    name: 'Cửu Thiên Thần Câu',
+    grade: 'Thần khí – Cực phẩm',
+    price: 22000,
+    rateBonus: 0.35,
+    material: 'Tiên ngọc, phượng hoàng vũ và thần kim.',
+    ability: 'Câu linh vật trong tiên hồ, thậm chí câu được sinh linh vượt qua không gian.',
+    trait: 'Tự động tìm kiếm linh vật có duyên với chủ nhân.'
+  },
+  {
+    id: 'hon_don',
+    name: 'Hỗn Độn Vạn Đạo Câu',
+    grade: 'Tiên thiên chí bảo – Tối thượng',
+    price: 75000,
+    rateBonus: 0.50,
+    material: 'Hỗn độn bản nguyên, pháp tắc thời không.',
+    ability: 'Câu linh hồn, cơ duyên, pháp bảo, tiên thú và sinh linh trong vạn giới.',
+    trait: 'Có thể câu xuyên dòng sông thời gian và nhân quả.'
   }
+];
+
+const DOJO_SPOTS = [
+  { id: 0, name: 'Đạo Tràng 1 (Linh Tuyền)', rateBonus: 0.01 },
+  { id: 1, name: 'Đạo Tràng 2 (Huyền Hải)', rateBonus: 0.04 },
+  { id: 2, name: 'Đạo Tràng 3 (Vạn Đạo Tiên Hồ)', rateBonus: 0.09 }
+];
+
+const OUTFITS = {
+  male: [
+    { id: 'm1', label: 'Đạo bào thanh phong' },
+    { id: 'm2', label: 'Huyền giáp hộ thể' },
+    { id: 'm3', label: 'Tiên bào vân long' },
+    { id: 'm4', label: 'Hỗn độn chí tôn bào' }
+  ],
+  female: [
+    { id: 'f1', label: 'Váy tiên lưu vân' },
+    { id: 'f2', label: 'Phượng vũ chiến y' },
+    { id: 'f3', label: 'Ngọc liên linh sam' },
+    { id: 'f4', label: 'Cửu thiên huyền nữ y' }
+  ]
 };
 
-const FATES = {
-  commoner: {
-    key: 'commoner',
-    name: 'Thường dân',
-    icon: '🧑',
-    kind: 'NONE',
-    factor: 1
-  },
-  destiny_child: {
-    key: 'destiny_child',
-    name: 'Khí vận chi tử',
-    icon: '⚡',
-    kind: 'BUFF',
-    factor: 3
-  },
-  heaven_bane: {
-    key: 'heaven_bane',
-    name: 'Thiên sát tinh',
-    icon: '☄️',
-    kind: 'DEBUFF',
-    factor: 3
-  },
-  buddha_statue: {
-    key: 'buddha_statue',
-    name: 'Vớ được tượng phật',
-    icon: '🪷',
-    kind: 'BUFF',
-    factor: 3
+// 30 loại cá từ 100 đến Jackpot 100.000, tỉ lệ từ 50% đến 0.01%
+const FISH_30 = [
+  { id: 1, name: 'Cá Suối Thanh Thủy', price: 100, chance: 50.0, exp: 12, icon: '🐟' },
+  { id: 2, name: 'Cá Cơm Linh Vụ', price: 120, chance: 14.0, exp: 14, icon: '🐠' },
+  { id: 3, name: 'Cá Bống Đá Ngọc', price: 150, chance: 9.0, exp: 16, icon: '🐡' },
+  { id: 4, name: 'Cá Chép Vàng Vảy', price: 200, chance: 6.5, exp: 20, icon: '🎏' },
+  { id: 5, name: 'Cá Rô Thanh Linh', price: 250, chance: 4.8, exp: 24, icon: '🐟' },
+  { id: 6, name: 'Cá Trạch Bùn Huyền', price: 320, chance: 3.5, exp: 28, icon: '🐍' },
+  { id: 7, name: 'Cá Diếc Ngân Quang', price: 400, chance: 2.6, exp: 32, icon: '🐠' },
+  { id: 8, name: 'Cá Chày Sương Mù', price: 500, chance: 2.0, exp: 38, icon: '🐟' },
+  { id: 9, name: 'Cá Nheo Trầm Thủy', price: 650, chance: 1.5, exp: 44, icon: '🦈' },
+  { id: 10, name: 'Cá Trắm Cỏ Linh Diệp', price: 800, chance: 1.15, exp: 52, icon: '🐟' },
+  { id: 11, name: 'Cá Lóc Xích Hỏa', price: 1000, chance: 0.9, exp: 60, icon: '🔥' },
+  { id: 12, name: 'Cá Mè Hoa Vân', price: 1300, chance: 0.7, exp: 72, icon: '🐠' },
+  { id: 13, name: 'Cá Chép Hóa Long Non', price: 1700, chance: 0.55, exp: 85, icon: '🐉' },
+  { id: 14, name: 'Linh Ngư Bích Thủy', price: 2200, chance: 0.42, exp: 100, icon: '💎' },
+  { id: 15, name: 'Yêu Ngư Thiết Giáp', price: 2800, chance: 0.32, exp: 120, icon: '🛡️' },
+  { id: 16, name: 'Cá Kiếm Hàn Băng', price: 3600, chance: 0.25, exp: 145, icon: '❄️' },
+  { id: 17, name: 'Linh Thú Ba Đuôi Ngư', price: 4600, chance: 0.2, exp: 175, icon: '🦊' },
+  { id: 18, name: 'Cá Mập Hắc Diệm', price: 6000, chance: 0.16, exp: 210, icon: '🦈' },
+  { id: 19, name: 'Dị Chủng Lôi Điện Ngư', price: 8000, chance: 0.13, exp: 255, icon: '⚡' },
+  { id: 20, name: 'Giao Long Thủy Quái', price: 10500, chance: 0.1, exp: 310, icon: '🐲' },
+  { id: 21, name: 'Tiên Hồ Linh Cá', price: 14000, chance: 0.08, exp: 380, icon: '🪷' },
+  { id: 22, name: 'Phượng Vũ Hải Ngư', price: 18500, chance: 0.065, exp: 460, icon: '🦚' },
+  { id: 23, name: 'Thần Kim Cự Kình', price: 24000, chance: 0.05, exp: 560, icon: '🐋' },
+  { id: 24, name: 'Huyền Âm Cửu U Ngư', price: 31000, chance: 0.04, exp: 680, icon: '🌑' },
+  { id: 25, name: 'Thái Dương Kim Ô Ngư', price: 40000, chance: 0.032, exp: 820, icon: '☀️' },
+  { id: 26, name: 'Không Gian Liệt Ngư', price: 52000, chance: 0.025, exp: 1000, icon: '🌌' },
+  { id: 27, name: 'Nhân Quả Thiên Tôn Ngư', price: 66000, chance: 0.02, exp: 1250, icon: '⏳' },
+  { id: 28, name: 'Vạn Đạo Tiên Thú Ngư', price: 80000, chance: 0.015, exp: 1550, icon: '👑' },
+  { id: 29, name: 'Hỗn Độn Nguyên Thai Ngư', price: 90000, chance: 0.012, exp: 1900, icon: '🌀' },
+  {
+    id: 30,
+    name: 'Chí Tôn Hỗn Độn Linh Ngư (JACKPOT)',
+    price: 100000,
+    chance: 0.01,
+    exp: 2500,
+    icon: '🏆'
   }
-};
+];
 
-const FATE_KEYS = Object.keys(FATES);
-const RANDOM_FATE_WEIGHTS = {
-  commoner: 40,
-  destiny_child: 20,
-  heaven_bane: 20,
-  buddha_statue: 20
-};
+const players = {}; // socketId -> player object
+const pendingCatches = {}; // catchId -> { catchId, ownerId, ownerName, ownerPower, fish, expiresAt, stolen }
+let worldLogs = [];
 
-let dealerId = null;
-const players = {};
-const pendingRefills = {};
-let actionLogs = [];
-
-let oddsConfig = {
-  maxBetPerCell: 500000,
-  payoutMultiplier: 1,
-  weights: { nai: 100, bau: 100, ga: 100, ca: 100, cua: 100, tom: 100 }
-};
-
-let roundState = {
-  mode: 'AUTO', // 'AUTO' | 'MANUAL'
-  status: 'BETTING', // 'BETTING' | 'OPENED'
-  timer: BETTING_DURATION,
-  lastDice: ['ga', 'nai', 'ca'],
-  lastRoundSummary: []
-};
-
-function createEmptyBets() {
-  return { nai: 0, bau: 0, ga: 0, ca: 0, cua: 0, tom: 0 };
+function pushLog(text) {
+  worldLogs.unshift({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), text });
+  if (worldLogs.length > 10) worldLogs.pop();
 }
 
-function createEmptyInventory() {
-  return { seal_charm: 0, thief_mask: 0, ward_charm: 0 };
+function getRealmByExp(exp) {
+  let current = REALMS[0];
+  for (const r of REALMS) {
+    if (exp >= r.expReq) current = r;
+  }
+  return current;
 }
 
-function pushLog(msg) {
-  actionLogs.unshift({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), text: msg });
-  if (actionLogs.length > 8) actionLogs.pop();
+function getPlayerPower(p) {
+  const realm = getRealmByExp(p.exp || 0);
+  const rodIdx = RODS.findIndex(r => r.id === p.rodId);
+  return realm.power * 10 + (rodIdx >= 0 ? rodIdx * 3 : 0);
 }
 
-function pickRandomFateKey() {
-  const total = FATE_KEYS.reduce((sum, k) => sum + (RANDOM_FATE_WEIGHTS[k] || 0), 0);
-  if (total <= 0) return 'commoner';
-  let r = Math.random() * total;
-  for (const k of FATE_KEYS) {
-    const w = RANDOM_FATE_WEIGHTS[k] || 0;
-    if (r <= w) return k;
-    r -= w;
-  }
-  return 'commoner';
+function getRodById(id) {
+  return RODS.find(r => r.id === id) || RODS[0];
 }
 
-function getChosenCellForPlayer(p) {
-  if (p.chosenCell && ITEMS.includes(p.chosenCell)) {
-    return p.chosenCell;
-  }
-  let bestItem = null;
-  let maxAmt = 0;
-  for (const item of ITEMS) {
-    const amt = p.bets?.[item] || 0;
-    if (amt > maxAmt) {
-      maxAmt = amt;
-      bestItem = item;
-    }
-  }
-  return bestItem;
+function getDojoBySpot(spot) {
+  return DOJO_SPOTS.find(d => d.id === spot) || DOJO_SPOTS[0];
 }
 
-function pickWeightedDice() {
-  const godBoostCounts = { nai: 0, bau: 0, ga: 0, ca: 0, cua: 0, tom: 0 };
-  for (const p of Object.values(players)) {
-    if (!p.isDealer && p.godBuffActive) {
-      const targetCell = getChosenCellForPlayer(p);
-      if (targetCell) {
-        godBoostCounts[targetCell] += 1;
-      }
-    }
+function rollFishForPlayer(p) {
+  const rod = getRodById(p.rodId);
+  const dojo = getDojoBySpot(p.dojoSpot);
+  const bonusRate = rod.rateBonus + dojo.rateBonus;
+
+  // Tăng tỉ lệ các cá hiếm theo bonusRate của cần câu & đạo tràng
+  const weighted = FISH_30.map((f, idx) => {
+    const rarityBoost = idx >= 10 ? (1 + bonusRate * 3.5) : (1 + bonusRate);
+    return {
+      fish: f,
+      w: Math.max(0.01, f.chance * rarityBoost)
+    };
+  });
+
+  const totalW = weighted.reduce((s, item) => s + item.w, 0);
+  let r = Math.random() * totalW;
+  for (const item of weighted) {
+    if (r <= item.w) return item.fish;
+    r -= item.w;
   }
+  return FISH_30[0];
+}
 
-  const result = [];
-  for (let d = 0; d < 3; d++) {
-    const itemWeights = {};
-    let totalW = 0;
+function awardFishToPlayer(p, fish) {
+  p.coins += fish.price;
+  p.exp += fish.exp;
+  p.fishCount = (p.fishCount || 0) + 1;
+  p.lastCatch = fish;
+  const newRealm = getRealmByExp(p.exp);
+  p.realmName = newRealm.name;
+}
 
-    for (const item of ITEMS) {
-      const baseW = Math.max(0, Number(oddsConfig.weights[item] ?? 100));
-      const boostFactor = godBoostCounts[item] > 0 ? Math.pow(2, godBoostCounts[item]) : 1;
-      const finalW = baseW * boostFactor;
-      itemWeights[item] = finalW;
-      totalW += finalW;
-    }
+// Xử lý tự động bỏ giỏ sau 5 giây nếu không bị cướp
+setInterval(() => {
+  const now = Date.now();
+  let changed = false;
 
-    if (totalW <= 0) {
-      result.push(ITEMS[Math.floor(Math.random() * ITEMS.length)]);
+  for (const [catchId, item] of Object.entries(pendingCatches)) {
+    if (item.stolen) {
+      delete pendingCatches[catchId];
+      changed = true;
       continue;
     }
-
-    let r = Math.random() * totalW;
-    let chosen = ITEMS[0];
-    for (const item of ITEMS) {
-      const w = itemWeights[item];
-      if (r <= w) {
-        chosen = item;
-        break;
+    if (now >= item.expiresAt) {
+      const owner = players[item.ownerId];
+      if (owner) {
+        awardFishToPlayer(owner, item.fish);
+        pushLog(`🧺 ${owner.name} (${owner.realmName}) đã bỏ giỏ an toàn ${item.fish.icon} ${item.fish.name} (+${item.fish.price.toLocaleString('vi-VN')} xu, +${item.fish.exp} linh khí).`);
       }
-      r -= w;
-    }
-    result.push(chosen);
-  }
-  return result;
-}
-
-function executeThiefMask(actor) {
-  const candidates = [];
-  for (const p of Object.values(players)) {
-    if (p.id === actor.id || p.isDealer) continue;
-    if (p.wardCharm) continue;
-    for (const item of ITEMS) {
-      const betAmt = p.bets?.[item] || 0;
-      if (betAmt > 0) {
-        candidates.push({ victim: p, item, betAmt });
-      }
+      delete pendingCatches[catchId];
+      changed = true;
     }
   }
 
-  if (candidates.length === 0) {
-    pushLog(`🎭 ${actor.name} dùng Mặt nạ đạo chích (1 lần) nhưng không có tiền cược hợp lệ để trộm.`);
-    return;
+  if (changed) {
+    broadcastState();
   }
+}, 500);
 
-  const shuffled = candidates.sort(() => Math.random() - 0.5);
-  let stolenTotal = 0;
-  const details = [];
+function getPublicState() {
+  const now = Date.now();
+  const activeCatches = Object.values(pendingCatches)
+    .filter(c => !c.stolen && c.expiresAt > now)
+    .map(c => ({
+      ...c,
+      secondsLeft: Math.max(0, Math.ceil((c.expiresAt - now) / 1000))
+    }));
 
-  for (const entry of shuffled) {
-    const stealAmt = Math.max(1, Math.floor(entry.betAmt * 0.25));
-    const actualSteal = Math.min(entry.betAmt, stealAmt);
-    entry.victim.bets[entry.item] -= actualSteal;
-    actor.coins += actualSteal;
-    stolenTotal += actualSteal;
-    details.push(`${entry.victim.name} (${actualSteal.toLocaleString('vi-VN')})`);
-    if (details.length >= 3 && Math.random() < 0.5) break;
-  }
-
-  pushLog(`🎭 ${actor.name} dùng Mặt nạ đạo chích (1 lần) trộm ${stolenTotal.toLocaleString('vi-VN')} xu từ: ${details.join(', ')}!`);
-}
-
-function applySealToTarget(actorName, target, isGift) {
-  if (target.wardCharm) {
-    pushLog(`🛡️ ${target.name} có Bùa hộ đạo nên chặn thành công Bùa phong ấn từ ${actorName}!`);
-    return false;
-  }
-  target.sealed = true;
-  const curFate = FATES[target.fateKey];
-  if (curFate && curFate.kind === 'BUFF') {
-    target.fateKey = 'commoner';
-  }
-  pushLog(`🔒 ${actorName} đã ${isGift ? 'tặng & kích hoạt' : 'dùng (1 lần)'} Bùa phong ấn lên ${target.name}!`);
-  return true;
-}
-
-function applyWardToTarget(actorName, target, isGift) {
-  target.wardCharm = true;
-  target.sealed = false;
-  pushLog(`🛡️ ${target.name} ${isGift ? `được ${actorName} tặng` : 'dùng (1 lần)'} Bùa hộ đạo (miễn nhiễm vật phẩm ván này)!`);
-}
-
-function settleOpenRound() {
-  if (roundState.status !== 'BETTING') return;
-
-  const dice = pickWeightedDice();
-  roundState.status = 'OPENED';
-  roundState.timer = PREP_DURATION;
-  roundState.lastDice = dice;
-
-  const summary = [];
-  for (const p of Object.values(players)) {
-    let totalBet = 0;
-    let winPayout = 0;
-    const fate = FATES[p.fateKey] || FATES.commoner;
-
-    for (const item of ITEMS) {
-      const bet = p.bets[item] || 0;
-      totalBet += bet;
-      if (bet > 0) {
-        const rawMatches = dice.filter(d => d === item).length;
-        if (rawMatches > 0) {
-          let effectiveRate = rawMatches;
-          if (fate.kind === 'BUFF' && !p.sealed) {
-            effectiveRate = rawMatches * fate.factor;
-          } else if (fate.kind === 'DEBUFF') {
-            effectiveRate = rawMatches / fate.factor;
-          }
-
-          const profit = Math.round(bet * effectiveRate * oddsConfig.payoutMultiplier);
-          winPayout += bet + profit;
-        }
-      }
-    }
-
-    p.coins += winPayout;
-    const net = winPayout - totalBet;
-    p.lastWin = net;
-
-    if (!p.isDealer && (p.coins >= GOD_THRESHOLD || winPayout >= GOD_THRESHOLD)) {
-      p.isGodGambler = true;
-    }
-
-    if (!p.isDealer && net > 0) {
-      p.nextRoundGodBuff = true;
-    } else if (!p.isDealer) {
-      p.nextRoundGodBuff = false;
-    }
-
-    if (totalBet > 0) {
-      summary.push({
-        name: p.name,
-        isDealer: p.isDealer,
-        fateName: fate.name,
-        fateIcon: fate.icon,
-        fateKind: fate.kind,
-        sealed: Boolean(p.sealed),
-        totalBet,
-        winPayout,
-        net,
-        crowned: p.coins >= GOD_THRESHOLD || winPayout >= GOD_THRESHOLD
-      });
-    }
-  }
-
-  roundState.lastRoundSummary = summary;
-}
-
-function startNextRound() {
-  roundState.status = 'BETTING';
-  roundState.timer = BETTING_DURATION;
-  roundState.lastRoundSummary = [];
-
-  for (const p of Object.values(players)) {
-    p.bets = createEmptyBets();
-    p.sealed = false;
-    p.wardCharm = false;
-    p.lastWin = 0;
-    p.godBuffActive = Boolean(p.nextRoundGodBuff);
-    p.nextRoundGodBuff = false;
-  }
-}
-
-setInterval(() => {
-  if (Object.keys(players).length === 0) return;
-  if (roundState.mode !== 'AUTO') return;
-
-  roundState.timer -= 1;
-  if (roundState.timer <= 0) {
-    if (roundState.status === 'BETTING') {
-      settleOpenRound();
-    } else {
-      startNextRound();
-    }
-  }
-
-  broadcastState();
-}, 1000);
-
-function sanitizeStateForSocket(socketId) {
-  const viewerIsDealer = socketId === dealerId;
-  const isOpened = roundState.status === 'OPENED';
-  const safePlayers = {};
-
+  const enrichedPlayers = {};
   for (const [id, p] of Object.entries(players)) {
-    const canSeeFate = viewerIsDealer || isOpened;
-    safePlayers[id] = {
+    const realm = getRealmByExp(p.exp || 0);
+    enrichedPlayers[id] = {
       ...p,
-      fateKey: canSeeFate ? p.fateKey : 'hidden'
+      realmName: realm.name,
+      realmPower: realm.power,
+      powerScore: getPlayerPower(p)
     };
   }
 
   return {
-    dealerId,
-    players: safePlayers,
-    fates: FATES,
-    shopItems: SHOP_ITEMS,
-    pendingRefills: Object.values(pendingRefills),
-    actionLogs,
-    oddsConfig,
-    roundState: {
-      ...roundState,
-      lastRoundSummary: isOpened ? roundState.lastRoundSummary : []
+    players: enrichedPlayers,
+    activeCatches,
+    worldLogs,
+    catalog: {
+      realms: REALMS,
+      rods: RODS,
+      dojos: DOJO_SPOTS,
+      outfits: OUTFITS,
+      fishList: FISH_30
     }
   };
 }
 
 function broadcastState() {
-  for (const [id] of io.sockets.sockets) {
-    io.to(id).emit('stateUpdate', sanitizeStateForSocket(id));
-  }
+  io.emit('stateUpdate', getPublicState());
 }
 
 io.on('connection', (socket) => {
-  socket.emit('stateUpdate', sanitizeStateForSocket(socket.id));
+  socket.emit('stateUpdate', getPublicState());
 
-  socket.on('joinTable', ({ name, wantDealer }) => {
-    const cleanName = (name || 'Người chơi').trim().slice(0, 14) || 'Người chơi';
-    const asDealer = Boolean(wantDealer) && !dealerId;
-    if (asDealer) {
-      dealerId = socket.id;
+  socket.on('enterWorld', ({ name, gender, outfitId, hairColor }) => {
+    const cleanName = (name || 'Tu Sĩ').trim().slice(0, 14) || 'Tu Sĩ';
+    const cleanGender = gender === 'female' ? 'female' : 'male';
+    const validOutfits = OUTFITS[cleanGender];
+    const cleanOutfit = validOutfits.some(o => o.id === outfitId) ? outfitId : validOutfits[0].id;
+
+    // Tìm chỗ đạo tràng trống nếu có
+    const occupiedSpots = new Set(Object.values(players).map(p => p.dojoSpot));
+    let freeSpot = 0;
+    for (const d of DOJO_SPOTS) {
+      if (!occupiedSpots.has(d.id)) {
+        freeSpot = d.id;
+        break;
+      }
     }
 
     players[socket.id] = {
       id: socket.id,
       name: cleanName,
-      isDealer: asDealer,
-      coins: INITIAL_COINS,
-      bets: createEmptyBets(),
-      chosenCell: 'bau',
-      fateKey: 'commoner',
-      sealed: false,
-      wardCharm: false,
-      godBuffActive: false,
-      nextRoundGodBuff: false,
-      isGodGambler: false,
-      inventory: createEmptyInventory(),
-      lastWin: 0
+      gender: cleanGender,
+      outfitId: cleanOutfit,
+      hairColor: hairColor || '#1c1917',
+      coins: 500,
+      exp: 0,
+      realmName: REALMS[0].name,
+      rodId: 'thanh_truc',
+      ownedRods: ['thanh_truc'],
+      dojoSpot: freeSpot,
+      fishCount: 0,
+      lastCatch: null
     };
 
-    socket.emit('joined', { id: socket.id, isDealer: asDealer });
+    pushLog(`✨ ${cleanName} (${cleanGender === 'male' ? 'Nam' : 'Nữ'}) bước vào câu cá tu tiên tại ${getDojoBySpot(freeSpot).name}!`);
+    socket.emit('entered', { id: socket.id });
     broadcastState();
   });
 
-  socket.on('claimDealer', () => {
-    if (!players[socket.id]) return;
-    if (!dealerId || dealerId === socket.id) {
-      dealerId = socket.id;
-      Object.values(players).forEach(p => {
-        p.isDealer = p.id === dealerId;
-      });
-      broadcastState();
-    }
-  });
-
-  socket.on('toggleOpenMode', () => {
-    if (socket.id !== dealerId) return;
-    if (roundState.mode === 'AUTO') {
-      roundState.mode = 'MANUAL';
-      pushLog('🎛️ Admin đã chuyển chế độ mở bát sang THỦ CÔNG.');
-    } else {
-      roundState.mode = 'AUTO';
-      roundState.timer = roundState.status === 'BETTING' ? BETTING_DURATION : PREP_DURATION;
-      pushLog('⏱️ Admin đã bật chế độ mở bát TỰ ĐỘNG (AUTO).');
-    }
-    broadcastState();
-  });
-
-  socket.on('selectGodCell', (cellKey) => {
-    const p = players[socket.id];
-    if (!p || p.isDealer) return;
-    if (!ITEMS.includes(cellKey)) return;
-    p.chosenCell = cellKey;
-    broadcastState();
-  });
-
-  socket.on('updateOdds', (newConfig) => {
-    if (socket.id !== dealerId) return;
-
-    const maxBet = Number(newConfig.maxBetPerCell);
-    if (!Number.isNaN(maxBet) && maxBet >= 100 && maxBet <= 500000000) {
-      oddsConfig.maxBetPerCell = Math.floor(maxBet);
-    }
-
-    const mult = Number(newConfig.payoutMultiplier);
-    if (!Number.isNaN(mult) && mult >= 0.1 && mult <= 50) {
-      oddsConfig.payoutMultiplier = mult;
-    }
-
-    if (newConfig.weights) {
-      for (const item of ITEMS) {
-        const w = Number(newConfig.weights[item]);
-        if (!Number.isNaN(w) && w >= 0 && w <= 2000) {
-          oddsConfig.weights[item] = w;
-        }
-      }
-    }
-    broadcastState();
-  });
-
-  socket.on('setPlayerFate', ({ targetId, fateKey }) => {
-    if (socket.id !== dealerId) return;
-    const target = players[targetId];
-    if (!target || target.isDealer || !FATES[fateKey]) return;
-
-    const fate = FATES[fateKey];
-    if (target.sealed && fate.kind === 'BUFF') {
-      pushLog(`🔒 ${target.name} đang bị phong ấn nên không thể nhận buff "${fate.name}"!`);
-      broadcastState();
-      return;
-    }
-
-    target.fateKey = fateKey;
-    broadcastState();
-  });
-
-  socket.on('randomizePlayerFate', (targetId) => {
-    if (socket.id !== dealerId) return;
-    const target = players[targetId];
-    if (!target || target.isDealer) return;
-
-    let picked = pickRandomFateKey();
-    if (target.sealed && FATES[picked]?.kind === 'BUFF') {
-      picked = Math.random() < 0.5 ? 'commoner' : 'heaven_bane';
-    }
-    target.fateKey = picked;
-    broadcastState();
-  });
-
-  socket.on('randomizeAllFates', () => {
-    if (socket.id !== dealerId) return;
-    for (const p of Object.values(players)) {
-      if (!p.isDealer) {
-        let picked = pickRandomFateKey();
-        if (p.sealed && FATES[picked]?.kind === 'BUFF') {
-          picked = Math.random() < 0.5 ? 'commoner' : 'heaven_bane';
-        }
-        p.fateKey = picked;
-      }
-    }
-    broadcastState();
-  });
-
-  socket.on('buyItem', ({ itemKey }) => {
-    const buyer = players[socket.id];
-    if (!buyer || buyer.isDealer || buyer.sealed) return;
-    const shopItem = SHOP_ITEMS[itemKey];
-    if (!shopItem || buyer.coins < shopItem.price) return;
-
-    buyer.coins -= shopItem.price;
-    buyer.inventory[itemKey] = (buyer.inventory[itemKey] || 0) + 1;
-    pushLog(`🛍️ ${buyer.name} mua 1x ${shopItem.icon} ${shopItem.name} (dùng 1 lần trong thời gian đặt cược).`);
-    broadcastState();
-  });
-
-  socket.on('useItem', ({ itemKey, targetId }) => {
-    const user = players[socket.id];
-    if (!user || user.isDealer) return;
-    if (roundState.status !== 'BETTING') return;
-    if (user.sealed) return;
-    if ((user.inventory?.[itemKey] || 0) <= 0) return;
-
-    if (itemKey === 'seal_charm') {
-      const target = players[targetId];
-      if (!target || target.id === user.id || target.isDealer) return;
-      user.inventory.seal_charm -= 1;
-      applySealToTarget(user.name, target, false);
-      broadcastState();
-      return;
-    }
-
-    if (itemKey === 'thief_mask') {
-      user.inventory.thief_mask -= 1;
-      executeThiefMask(user);
-      broadcastState();
-      return;
-    }
-
-    if (itemKey === 'ward_charm') {
-      user.inventory.ward_charm -= 1;
-      applyWardToTarget(user.name, user, false);
-      broadcastState();
-    }
-  });
-
-  socket.on('giftItem', ({ itemKey, targetId }) => {
-    if (socket.id !== dealerId) return;
-    const target = players[targetId];
-    if (!target || target.isDealer || !SHOP_ITEMS[itemKey]) return;
-
-    target.inventory[itemKey] = (target.inventory[itemKey] || 0) + 1;
-    pushLog(`🎁 Admin tặng 1x ${SHOP_ITEMS[itemKey].icon} ${SHOP_ITEMS[itemKey].name} cho ${target.name} (dùng trong lúc đặt cược).`);
-    broadcastState();
-  });
-
-  socket.on('requestRefill', () => {
+  socket.on('updateAvatar', ({ gender, outfitId, hairColor }) => {
     const p = players[socket.id];
     if (!p) return;
-    if (p.isDealer) {
-      p.coins += REFILL_AMOUNT;
+    const cleanGender = gender === 'female' ? 'female' : 'male';
+    const validOutfits = OUTFITS[cleanGender];
+    p.gender = cleanGender;
+    p.outfitId = validOutfits.some(o => o.id === outfitId) ? outfitId : validOutfits[0].id;
+    if (hairColor) p.hairColor = hairColor;
+    broadcastState();
+  });
+
+  socket.on('buyOrEquipRod', (rodId) => {
+    const p = players[socket.id];
+    if (!p) return;
+    const rod = getRodById(rodId);
+    if (!rod) return;
+
+    if (p.ownedRods.includes(rod.id)) {
+      p.rodId = rod.id;
+      pushLog(`🎣 ${p.name} trang bị ${rod.name} (${rod.grade}).`);
       broadcastState();
       return;
     }
-    if (p.sealed) return;
-    pendingRefills[socket.id] = {
-      id: socket.id,
-      name: p.name,
-      amount: REFILL_AMOUNT,
-      requestedAt: Date.now()
+
+    if (p.coins < rod.price) return;
+    p.coins -= rod.price;
+    p.ownedRods.push(rod.id);
+    p.rodId = rod.id;
+    pushLog(`⚡ ${p.name} sở hữu thần binh ${rod.name} (${rod.grade})!`);
+    broadcastState();
+  });
+
+  // Đẩy kẻ yếu hơn để giành đạo tràng mạnh hơn (1%, 4%, 9%)
+  socket.on('claimDojoSpot', (spotId) => {
+    const p = players[socket.id];
+    if (!p) return;
+    const dojo = getDojoBySpot(spotId);
+    if (!dojo) return;
+
+    const myPower = getPlayerPower(p);
+    const currentHolder = Object.values(players).find(other => other.id !== p.id && other.dojoSpot === dojo.id);
+
+    if (currentHolder) {
+      const holderPower = getPlayerPower(currentHolder);
+      if (myPower <= holderPower) {
+        pushLog(`⛔ ${p.name} tu vi chưa đủ mạnh để đẩy ${currentHolder.name} khỏi ${dojo.name}!`);
+        broadcastState();
+        return;
+      }
+      // Đẩy người yếu hơn sang chỗ trống khác
+      const occupied = new Set(Object.values(players).map(pl => pl.dojoSpot));
+      const altSpot = DOJO_SPOTS.find(d => d.id !== dojo.id && !occupied.has(d.id))?.id ?? 0;
+      currentHolder.dojoSpot = altSpot;
+      p.dojoSpot = dojo.id;
+      pushLog(`💥 ${p.name} lấy tu vi áp đảo đẩy ${currentHolder.name} giành lấy ${dojo.name} (+${Math.round(dojo.rateBonus * 100)}% tỉ lệ)!`);
+    } else {
+      p.dojoSpot = dojo.id;
+      pushLog(`🧘 ${p.name} an tọa tại ${dojo.name} (+${Math.round(dojo.rateBonus * 100)}% tỉ lệ).`);
+    }
+
+    broadcastState();
+  });
+
+  // Quăng cần câu -> bắt đầu cửa sổ 5 giây trước khi cá bỏ giỏ
+  socket.on('castLine', () => {
+    const p = players[socket.id];
+    if (!p) return;
+    const alreadyFishing = Object.values(pendingCatches).some(c => c.ownerId === p.id && !c.stolen);
+    if (alreadyFishing) return;
+
+    const fish = rollFishForPlayer(p);
+    const catchId = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    const now = Date.now();
+
+    pendingCatches[catchId] = {
+      catchId,
+      ownerId: p.id,
+      ownerName: p.name,
+      ownerPower: getPlayerPower(p),
+      fish,
+      createdAt: now,
+      expiresAt: now + 5000,
+      stolen: false
     };
+
+    pushLog(`🎣 ${p.name} kéo lên ${fish.icon} ${fish.name} (giá ${fish.price.toLocaleString('vi-VN')}) — 5 giây trước khi bỏ giỏ!`);
     broadcastState();
   });
 
-  socket.on('resolveRefill', ({ targetId, approved }) => {
-    if (socket.id !== dealerId) return;
-    const req = pendingRefills[targetId];
-    if (!req) return;
+  // Tính năng cướp cá trong 5 giây: "Đạo hữu, vật này có cơ duyên với ta"
+  socket.on('stealCatch', (catchId) => {
+    const thief = players[socket.id];
+    const targetCatch = pendingCatches[catchId];
+    if (!thief || !targetCatch || targetCatch.stolen) return;
+    if (targetCatch.ownerId === thief.id) return;
+    if (Date.now() > targetCatch.expiresAt) return;
 
-    if (approved && players[targetId]) {
-      players[targetId].coins += req.amount;
-    }
-    delete pendingRefills[targetId];
-    broadcastState();
-  });
-
-  socket.on('placeBet', ({ item, amount }) => {
-    const p = players[socket.id];
-    if (!p || p.isDealer || roundState.status !== 'BETTING') return;
-    if (!ITEMS.includes(item)) return;
-    const amt = Math.floor(Number(amount));
-    if (!amt || amt <= 0 || p.coins < amt) return;
-
-    const currentItemBet = p.bets[item] || 0;
-    const allowedAdd = Math.max(0, oddsConfig.maxBetPerCell - currentItemBet);
-    const finalAmt = Math.min(amt, allowedAdd);
-    if (finalAmt <= 0) return;
-
-    p.coins -= finalAmt;
-    p.bets[item] += finalAmt;
-    if (!p.chosenCell) p.chosenCell = item;
-    broadcastState();
-  });
-
-  socket.on('followAllBets', () => {
-    const p = players[socket.id];
-    if (!p || p.isDealer || roundState.status !== 'BETTING' || p.sealed) return;
-
-    const targetBetsByCell = createEmptyBets();
-    let totalNeeded = 0;
-
-    for (const other of Object.values(players)) {
-      if (other.id === p.id || other.isDealer) continue;
-      for (const item of ITEMS) {
-        const b = other.bets?.[item] || 0;
-        if (b > 0) targetBetsByCell[item] += b;
-      }
+    const thiefPower = getPlayerPower(thief);
+    if (thiefPower < targetCatch.ownerPower) {
+      pushLog(`🛡️ ${thief.name} định cướp cá của ${targetCatch.ownerName} nhưng tu vi yếu hơn nên bị phản chấn!`);
+      broadcastState();
+      return;
     }
 
-    for (const item of ITEMS) {
-      const wantAdd = targetBetsByCell[item] || 0;
-      const curCellBet = p.bets[item] || 0;
-      const roomUnderMax = Math.max(0, oddsConfig.maxBetPerCell - curCellBet);
-      const actualAdd = Math.min(wantAdd, roomUnderMax);
-      if (actualAdd > 0) totalNeeded += actualAdd;
-    }
-
-    if (totalNeeded <= 0 || p.coins < totalNeeded) return;
-
-    for (const item of ITEMS) {
-      const wantAdd = targetBetsByCell[item] || 0;
-      const curCellBet = p.bets[item] || 0;
-      const roomUnderMax = Math.max(0, oddsConfig.maxBetPerCell - curCellBet);
-      const actualAdd = Math.min(wantAdd, roomUnderMax);
-      if (actualAdd > 0) {
-        p.coins -= actualAdd;
-        p.bets[item] += actualAdd;
-      }
-    }
-
-    pushLog(`🤝 ${p.name} đã theo cược toàn bàn (${totalNeeded.toLocaleString('vi-VN')} xu)!`);
-    broadcastState();
-  });
-
-  socket.on('clearMyBets', () => {
-    const p = players[socket.id];
-    if (!p || roundState.status !== 'BETTING') return;
-    let refund = 0;
-    for (const item of ITEMS) {
-      refund += p.bets[item];
-      p.bets[item] = 0;
-    }
-    p.coins += refund;
-    broadcastState();
-  });
-
-  socket.on('openDice', () => {
-    if (socket.id !== dealerId || roundState.status !== 'BETTING') return;
-    settleOpenRound();
-    broadcastState();
-  });
-
-  socket.on('newRound', () => {
-    if (socket.id !== dealerId) return;
-    startNextRound();
+    targetCatch.stolen = true;
+    delete pendingCatches[catchId];
+    awardFishToPlayer(thief, targetCatch.fish);
+    pushLog(`⚔️ "${targetCatch.ownerName} đạo hữu, vật này có cơ duyên với ta!" — ${thief.name} cướp thành công ${targetCatch.fish.icon} ${targetCatch.fish.name} (+${targetCatch.fish.price.toLocaleString('vi-VN')} xu, +${targetCatch.fish.exp} linh khí)!`);
     broadcastState();
   });
 
   socket.on('disconnect', () => {
     delete players[socket.id];
-    delete pendingRefills[socket.id];
-    if (dealerId === socket.id) {
-      const remaining = Object.keys(players);
-      dealerId = remaining.length > 0 ? remaining[0] : null;
-      if (dealerId && players[dealerId]) {
-        players[dealerId].isDealer = true;
-      }
+    for (const [cid, c] of Object.entries(pendingCatches)) {
+      if (c.ownerId === socket.id) delete pendingCatches[cid];
     }
     broadcastState();
   });
@@ -679,5 +432,5 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
-  console.log(`Xới Bầu Cua chạy tại cổng ${PORT}`);
+  console.log(`Game Câu Cá Tu Tiên chạy tại cổng ${PORT}`);
 });
