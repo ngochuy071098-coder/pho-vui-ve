@@ -9,6 +9,13 @@ const ITEMS = [
   { key: 'tom', label: 'TÔM', icon: '🦐' }
 ];
 
+const FATE_LIST = [
+  { key: 'commoner', label: 'Thường dân', short: 'x1', icon: '🧑' },
+  { key: 'destiny_child', label: 'Khí vận chi tử', short: 'Buff x3', icon: '⚡' },
+  { key: 'heaven_bane', label: 'Thiên sát tinh', short: 'Debuff /3', icon: '☄️' },
+  { key: 'buddha_statue', label: 'Vớ được tượng phật', short: 'Buff x3', icon: '🪷' }
+];
+
 const ICON_MAP = Object.fromEntries(ITEMS.map(i => [i.key, i.icon]));
 
 let myId = null;
@@ -55,8 +62,16 @@ function resolveRefill(targetId, approved) {
   socket.emit('resolveRefill', { targetId, approved });
 }
 
-function toggleLuckyCharm(targetId) {
-  socket.emit('toggleLuckyCharm', targetId);
+function setPlayerFate(targetId, fateKey) {
+  socket.emit('setPlayerFate', { targetId, fateKey });
+}
+
+function randomizePlayerFate(targetId) {
+  socket.emit('randomizePlayerFate', targetId);
+}
+
+function randomizeAllFates() {
+  socket.emit('randomizeAllFates');
 }
 
 function claimDealer() {
@@ -69,6 +84,16 @@ function openDice() {
 
 function newRound() {
   socket.emit('newRound');
+}
+
+function getFateBadgeStyle(fate) {
+  if (!fate || fate.kind === 'NONE') {
+    return 'bg-stone-800 border-stone-700 text-stone-200';
+  }
+  if (fate.kind === 'BUFF') {
+    return 'bg-emerald-500/20 border-emerald-400 text-emerald-300 font-black';
+  }
+  return 'bg-rose-500/20 border-rose-400 text-rose-300 font-black';
 }
 
 function buildWeightInputs(weights) {
@@ -99,16 +124,23 @@ function renderAll(state) {
   latestState = state;
   const playersMap = state.players || {};
   const playerList = Object.values(playersMap);
+  const fatesMap = state.fates || {};
   const me = myId ? playersMap[myId] : null;
   const isDealer = Boolean(me && me.isDealer);
   const pendingList = state.pendingRefills || [];
 
   // Header
   if (me) {
+    const myFate = fatesMap[me.fateKey] || { icon: '🧑', name: 'Thường dân', kind: 'NONE' };
     document.getElementById('myRoleBadge').textContent = isDealer ? `👑 Admin Cái: ${me.name}` : `🙋 ${me.name}`;
     document.getElementById('myRoleBadge').className = isDealer
       ? 'text-xs font-black px-2.5 py-1 rounded-full bg-amber-500 text-stone-950'
       : 'text-xs font-black px-2.5 py-1 rounded-full bg-stone-800 text-stone-200';
+
+    const fateEl = document.getElementById('myFateBadge');
+    fateEl.textContent = `${myFate.icon} ${myFate.name}`;
+    fateEl.className = `text-xs px-2.5 py-1 rounded-full border ${getFateBadgeStyle(myFate)}`;
+
     document.getElementById('myCoinsText').textContent = `${fmt(me.coins)} xu`;
   }
 
@@ -167,7 +199,7 @@ function renderAll(state) {
     : 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-600 text-white';
 
   document.getElementById('currentOddsInfo').textContent =
-    `Hệ số thắng hiện tại: ${state.oddsConfig.payoutMultiplier}x • Bùa may mắn tự động x2 tỉ lệ đậu`;
+    `Hệ số thắng hiện tại: ${state.oddsConfig.payoutMultiplier}x • Buff x3 / Debuff chia 3`;
 
   // Xúc xắc
   const diceRow = document.getElementById('diceRow');
@@ -175,7 +207,7 @@ function renderAll(state) {
   if (isBetting) {
     diceRow.textContent = '🥣 🥣 🥣';
     diceCaption.textContent = isDealer
-      ? 'Có thể buff 🍀 Bùa x2 cho người chơi, chờ đặt cược rồi bấm "XỔ / MỞ BÁT"'
+      ? 'Chỉnh mệnh cách thủ công hoặc quay ngẫu nhiên, chờ cược rồi bấm "XỔ / MỞ BÁT"'
       : 'Chọn ô linh vật để đặt cược!';
   } else {
     diceRow.textContent = (state.roundState.lastDice || []).map(k => ICON_MAP[k] || '🎲').join(' ');
@@ -189,55 +221,72 @@ function renderAll(state) {
   if (!isBetting && state.roundState.lastRoundSummary && state.roundState.lastRoundSummary.length > 0) {
     summaryBox.innerHTML = state.roundState.lastRoundSummary.map(s => {
       const sign = s.net >= 0 ? '+' : '';
-      const charmTag = s.hadCharm ? ' <span class="text-emerald-400 font-bold">[🍀 Bùa x2]</span>' : '';
-      return `<div><b>${s.name}</b>${charmTag}: cược ${fmt(s.totalBet)} → lãi/lỗ <b class="${s.net >= 0 ? 'text-amber-300' : 'text-rose-400'}">${sign}${fmt(s.net)} xu</b></div>`;
+      const fateColor = s.fateKind === 'BUFF'
+        ? 'text-emerald-300'
+        : (s.fateKind === 'DEBUFF' ? 'text-rose-300' : 'text-stone-300');
+      return `<div><b>${s.name}</b> <span class="${fateColor}">[${s.fateIcon} ${s.fateName}]</span>: cược ${fmt(s.totalBet)} → lãi/lỗ <b class="${s.net >= 0 ? 'text-amber-300' : 'text-rose-400'}">${sign}${fmt(s.net)} xu</b></div>`;
     }).join('');
   } else {
     summaryBox.innerHTML = '';
   }
 
-  // Danh sách người chơi trên bàn + nút buff bùa x2 cho Admin
+  // Danh sách người chơi trên bàn + điều khiển mệnh cách thủ công & ngẫu nhiên
   document.getElementById('playerCount').textContent = playerList.length;
   const playersBox = document.getElementById('playersOnTable');
   if (playerList.length === 0) {
     playersBox.innerHTML = '<div class="text-stone-400">Chưa có ai ngồi trên bàn.</div>';
   } else {
     playersBox.innerHTML = playerList.map(p => {
+      const fate = fatesMap[p.fateKey] || { icon: '🧑', name: 'Thường dân', kind: 'NONE' };
       const activeBets = ITEMS
         .filter(i => (p.bets?.[i.key] || 0) > 0)
         .map(i => `${i.icon} ${fmt(p.bets[i.key])}`)
         .join(', ');
 
-      const charmBadge = p.luckyCharm
-        ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-[10px] font-black">🍀 BÙA x2</span>'
-        : '';
-
-      const buffBtn = (isDealer && !p.isDealer && isBetting)
-        ? `<button onclick="toggleLuckyCharm('${p.id}')" class="mt-1 px-2 py-0.5 rounded-lg text-[10px] font-black ${
-            p.luckyCharm
-              ? 'bg-emerald-500 text-stone-950'
-              : 'bg-stone-700 hover:bg-emerald-700 text-emerald-200'
-          }">${p.luckyCharm ? '✓ Đang buff x2' : '+ Buff Bùa x2'}</button>`
+      const fateControls = (isDealer && !p.isDealer)
+        ? `
+          <div class="mt-2 flex flex-wrap items-center gap-1.5">
+            ${FATE_LIST.map(f => {
+              const active = p.fateKey === f.key;
+              return `
+                <button onclick="setPlayerFate('${p.id}', '${f.key}')"
+                  class="px-2 py-0.5 rounded-lg text-[10px] font-bold border transition ${
+                    active
+                      ? 'bg-amber-400 text-stone-950 border-amber-300'
+                      : 'bg-stone-700/90 hover:bg-stone-600 text-stone-200 border-stone-600'
+                  }">
+                  ${f.icon} ${f.label} (${f.short})
+                </button>
+              `;
+            }).join('')}
+            <button onclick="randomizePlayerFate('${p.id}')"
+              class="px-2 py-0.5 rounded-lg text-[10px] font-black bg-purple-600 hover:bg-purple-500 text-white">
+              🎲 Ngẫu nhiên
+            </button>
+          </div>
+        `
         : '';
 
       return `
-        <div class="flex items-center justify-between gap-2 bg-stone-800/90 border ${
-          p.luckyCharm ? 'border-emerald-400' : (p.id === myId ? 'border-amber-400/70' : 'border-stone-700')
+        <div class="bg-stone-800/90 border ${
+          fate.kind === 'BUFF'
+            ? 'border-emerald-500/60'
+            : (fate.kind === 'DEBUFF' ? 'border-rose-500/60' : (p.id === myId ? 'border-amber-400/70' : 'border-stone-700'))
         } rounded-xl px-3 py-2">
-          <div>
-            <div class="font-bold text-white">
-              ${p.isDealer ? '👑 ' : '🙋 '}${p.name}
-              ${p.id === myId ? '<span class="text-[10px] text-amber-300">(Bạn)</span>' : ''}
-              ${charmBadge}
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-white flex items-center flex-wrap gap-1">
+                <span>${p.isDealer ? '👑 ' : '🙋 '}${p.name}</span>
+                ${p.id === myId ? '<span class="text-[10px] text-amber-300">(Bạn)</span>' : ''}
+                <span class="px-1.5 py-0.5 rounded border text-[10px] ${getFateBadgeStyle(fate)}">${fate.icon} ${fate.name}</span>
+              </div>
+              <div class="text-[11px] text-amber-200/90 mt-0.5">
+                ${activeBets ? 'Đặt: ' + activeBets : 'Chưa đặt cược'}
+              </div>
             </div>
-            <div class="text-[11px] text-amber-200/90 mt-0.5">
-              ${activeBets ? 'Đặt: ' + activeBets : 'Chưa đặt cược'}
-            </div>
+            <div class="text-right font-black text-amber-300">${fmt(p.coins)} xu</div>
           </div>
-          <div class="text-right flex flex-col items-end">
-            <div class="font-black text-amber-300">${fmt(p.coins)} xu</div>
-            ${buffBtn}
-          </div>
+          ${fateControls}
         </div>
       `;
     }).join('');
@@ -250,7 +299,11 @@ function renderAll(state) {
     const totalBet = playerList.reduce((sum, p) => sum + (p.bets?.[item.key] || 0), 0);
     const betters = playerList
       .filter(p => (p.bets?.[item.key] || 0) > 0)
-      .map(p => `${p.name}${p.luckyCharm ? '🍀' : ''}: ${fmt(p.bets[item.key])}`);
+      .map(p => {
+        const f = fatesMap[p.fateKey];
+        const tag = (f && f.kind !== 'NONE') ? f.icon : '';
+        return `${p.name}${tag}: ${fmt(p.bets[item.key])}`;
+      });
 
     return `
       <button onclick="placeBet('${item.key}')" ${!isBetting || isDealer ? 'disabled' : ''}
