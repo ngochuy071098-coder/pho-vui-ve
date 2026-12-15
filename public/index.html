@@ -5,7 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Vạn Đạo Tiên Hồ — Tiên Cảnh 2.5D & Đài Phi Thăng</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="/socket.io/socket.io.js"></script>
+ <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+    }
+  }
+</script> <script src="/socket.io/socket.io.js"></script>
   <style>
     body {
       user-select: none;
@@ -193,7 +200,7 @@
 
       <!-- Canvas 2.5D: Điện Tông Môn cổ kính, Đảo Tiên lơ lửng, Đài Phi Thăng trận đồ vàng & 5 vị trí quanh hồ -->
       <div class="relative rounded-2xl overflow-hidden border-2 border-amber-400/40 bg-slate-950 shadow-2xl">
-        <canvas id="immortalPondCanvas" width="1160" height="430" class="w-full h-[290px] sm:h-[400px] block"></canvas>
+       <div id="pond3dContainer" class="w-full h-[290px] sm:h-[400px]"></div>
 
         <!-- Thông báo nổi & tiến trình Độ Kiếp trên Đài Phi Thăng -->
         <div id="pondCatchFeed" class="absolute top-2.5 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none"></div>
@@ -310,6 +317,6 @@
 
   </main>
 
-  <script src="game.js"></script>
+ <script type="module" src="game.js"></script>
 </body>
 </html>
