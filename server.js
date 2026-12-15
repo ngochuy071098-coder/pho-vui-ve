@@ -86,9 +86,11 @@ const RODS = [
 ];
 
 const DOJO_SPOTS = [
-  { id: 0, name: 'Đạo Tràng 1 (Linh Tuyền)', rateBonus: 0.01 },
-  { id: 1, name: 'Đạo Tràng 2 (Huyền Hải)', rateBonus: 0.04 },
-  { id: 2, name: 'Đạo Tràng 3 (Vạn Đạo Tiên Hồ)', rateBonus: 0.09 }
+  { id: 0, name: 'Chỗ Câu 1 (Linh Tuyền)', rateBonus: 0.01 },
+  { id: 1, name: 'Chỗ Câu 2 (Hàn Đàm)', rateBonus: 0.03 },
+  { id: 2, name: 'Chỗ Câu 3 (Huyền Hải)', rateBonus: 0.05 },
+  { id: 3, name: 'Chỗ Câu 4 (Vân Tiêu Đài)', rateBonus: 0.07 },
+  { id: 4, name: 'Chỗ Câu 5 (Vạn Đạo Tiên Hồ)', rateBonus: 0.09 }
 ];
 
 const OUTFITS = {
@@ -106,7 +108,6 @@ const OUTFITS = {
   ]
 };
 
-// 6 công pháp tấn công + 1 công pháp phòng ngự
 const TECHNIQUES = [
   {
     id: 'bat_cuc_bang',
@@ -173,10 +174,10 @@ const TECHNIQUES = [
     name: 'Tu la kim thân',
     type: 'DEFENSE',
     minLevel: 2,
-    mpToggleCost: 35,
+    mpCost: 45,
     damage: 0,
     dropChance: 2.5,
-    bannerText: '🛡️ TU LA KIM THÂN — KIM CƯƠNG BẤT HOẠI! 🛡️'
+    bannerText: '🛡️ TU LA KIM THÂN — CHỈ DÙNG 1 LẦN, CHỐNG MỌI ĐÒN TẤN CÔNG! 🛡️'
   }
 ];
 
@@ -225,11 +226,11 @@ let adminId = null;
 const players = {};
 const pendingCatches = {};
 let worldLogs = [];
-let skillEffectBanner = null; // { id, casterName, text, createdAt }
+let skillEffectBanner = null;
 
 function pushLog(text) {
   worldLogs.unshift({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), text });
-  if (worldLogs.length > 12) worldLogs.pop();
+  if (worldLogs.length > 14) worldLogs.pop();
 }
 
 function triggerSkillBanner(casterName, text) {
@@ -269,7 +270,63 @@ function syncVitals(p) {
   if (typeof p.mp !== 'number') p.mp = maxMp;
   p.hp = Math.max(0, Math.min(maxHp, p.hp));
   p.mp = Math.max(0, Math.min(maxMp, p.mp));
+  if (p.hp <= 0) {
+    p.isDead = true;
+    p.tuLaKimThanActive = false;
+  } else if (p.hp > 0 && p.isDead === undefined) {
+    p.isDead = false;
+  }
   return { level, maxHp, maxMp };
+}
+
+// Tính năng Độ Kiếp: mỗi khi chuẩn bị lên cấp độ cao hơn, thiên kiếp giáng xuống:
+// 40% thành công lên cấp, 40% tụt tu vi, 20% tử vong (HP = 0)
+function processTribulationProgress(p) {
+  const currentIdx = getRealmIndexByExp(p.exp || 0);
+  if (currentIdx >= REALMS.length - 1) {
+    p.realmName = REALMS[REALMS.length - 1].name;
+    return;
+  }
+
+  let workingIdx = currentIdx;
+  while (workingIdx < REALMS.length - 1 && (p.exp || 0) >= REALMS[workingIdx + 1].expReq) {
+    const nextIdx = workingIdx + 1;
+    const nextRealm = REALMS[nextIdx];
+    const roll = Math.random() * 100;
+
+    if (roll < 40) {
+      // 40% thành công vượt thiên kiếp lên cấp mới
+      workingIdx = nextIdx;
+      const vitals = syncVitals(p);
+      p.hp = getMaxHp(workingIdx + 1);
+      p.mp = getMaxMp(workingIdx + 1);
+      triggerSkillBanner(p.name, `⚡ ĐỘ KIẾP THÀNH CÔNG — ${p.name.toUpperCase()} BƯỚC LÊN ${nextRealm.name.toUpperCase()}! ⚡`);
+      pushLog(`⚡ ${p.name} vượt thiên kiếp thành công (40%), đột phá lên **${nextRealm.name}**!`);
+    } else if (roll < 80) {
+      // 40% thất bại nhưng giữ mạng -> tụt tu vi về mốc trước đó
+      const prevFloorExp = workingIdx > 0 ? REALMS[workingIdx - 1].expReq : 0;
+      const dropToExp = Math.max(0, Math.min(REALMS[workingIdx].expReq - 10, Math.floor((REALMS[workingIdx].expReq + prevFloorExp) / 2)));
+      p.exp = dropToExp;
+      const droppedIdx = getRealmIndexByExp(p.exp);
+      workingIdx = droppedIdx;
+      p.hp = Math.max(30, Math.floor(getMaxHp(droppedIdx + 1) * 0.5));
+      triggerSkillBanner(p.name, `🌩️ ĐỘ KIẾP THẤT BẠI — ${p.name.toUpperCase()} BỊ TỤT TU VI! 🌩️`);
+      pushLog(`🌩️ Thiên kiếp giáng xuống! ${p.name} độ kiếp thất bại (40%), bị tụt tu vi về **${REALMS[droppedIdx].name}** (${p.exp} linh khí).`);
+      break;
+    } else {
+      // 20% tử vong -> HP về 0
+      p.hp = 0;
+      p.isDead = true;
+      p.tuLaKimThanActive = false;
+      p.exp = Math.max(0, REALMS[workingIdx].expReq - 15);
+      workingIdx = getRealmIndexByExp(p.exp);
+      triggerSkillBanner(p.name, `☠️ THIÊN KIẾP HỦY DIỆT — ${p.name.toUpperCase()} TỬ VONG (HP = 0)! ☠️`);
+      pushLog(`☠️ ${p.name} độ kiếp gặp thiên kiếp tử vong (20%) — đạo hữu đã quy vào thiên đạo, âu cũng là trời xanh có mắt!`);
+      break;
+    }
+  }
+
+  p.realmName = REALMS[workingIdx].name;
 }
 
 function getPlayerPower(p) {
@@ -334,24 +391,34 @@ function awardFishToPlayer(p, fish) {
   p.fishCount = (p.fishCount || 0) + 1;
   p.lastCatch = fish;
   p.lastActionAt = Date.now();
+  processTribulationProgress(p);
   const vitals = syncVitals(p);
-  p.hp = vitals.maxHp;
-  p.mp = Math.min(vitals.maxMp, p.mp + 15);
-  const newRealm = getRealmByExp(p.exp);
-  p.realmName = newRealm.name;
+  if (!p.isDead) {
+    p.mp = Math.min(vitals.maxMp, p.mp + 15);
+  }
+}
+
+function consumeTuLaKimThanIfActive(target, reasonText) {
+  if (target.tuLaKimThanActive) {
+    target.tuLaKimThanActive = false;
+    target.tuLaKimThanUsed = true;
+    pushLog(`🛡️ **Tu la kim thân** của ${target.name} phát huy 1 lần duy nhất, hóa giải ${reasonText} (đã hết lượt bật)!`);
+    return true;
+  }
+  return false;
 }
 
 function damagePlayer(target, amount, attackerName) {
   syncVitals(target);
-  if (target.tuLaKimThanActive) {
-    pushLog(`🛡️ ${target.name} đang bật **Tu la kim thân**, hóa giải mọi đòn tấn công từ ${attackerName}!`);
+  if (consumeTuLaKimThanIfActive(target, `đòn tấn công từ ${attackerName}`)) {
     return 0;
   }
   const actualDmg = Math.max(1, Math.floor(amount));
   target.hp = Math.max(0, target.hp - actualDmg);
-  if (target.hp === 0) {
-    target.hp = Math.max(30, Math.floor(getMaxHp(getRealmIndexByExp(target.exp) + 1) * 0.25));
-    pushLog(`💫 ${target.name} bị ${attackerName} đánh trọng thương (-${actualDmg} HP), điều tức hồi lại ${target.hp} HP!`);
+  if (target.hp <= 0) {
+    target.hp = 0;
+    target.isDead = true;
+    pushLog(`☠️ ${target.name} bị ${attackerName} đánh trọng thương về 0 HP — đạo hữu đã quy vào thiên đạo, âu cũng là trời xanh có mắt!`);
   }
   return actualDmg;
 }
@@ -465,8 +532,10 @@ io.on('connection', (socket) => {
       exp: 0,
       hp: getMaxHp(1),
       mp: getMaxMp(1),
+      isDead: false,
       tuLaKimThanActive: false,
-      learnedTechs: ['bat_cuc_bang'],
+      tuLaKimThanUsed: false,
+      learnedTechs: ['bat_cuc_bang', 'tu_la_kim_than'],
       realmName: REALMS[0].name,
       rodId: 'thanh_truc',
       ownedRods: ['thanh_truc'],
@@ -481,36 +550,38 @@ io.on('connection', (socket) => {
     broadcastState();
   });
 
-  socket.on('claimAdmin', () => {
-    if (!players[socket.id]) return;
-    if (!adminId || adminId === socket.id) {
-      adminId = socket.id;
-      pushLog(`👑 ${players[socket.id].name} đã nắm giữ quyền Admin Tiên Hồ.`);
-      broadcastState();
-    }
+  socket.on('revivePlayer', () => {
+    const p = players[socket.id];
+    if (!p || !p.isDead) return;
+    const vitals = syncVitals(p);
+    p.isDead = false;
+    p.hp = vitals.maxHp;
+    p.mp = vitals.maxMp;
+    pushLog(`🌱 ${p.name} tụ linh tái sinh, hồi đầy HP & MP để tiếp tục tu tiên!`);
+    broadcastState();
   });
 
-  // Tính năng Admin: Tiên đạo ban phước, nhận 500 linh khí
   socket.on('adminBlessExp', (targetId) => {
     if (socket.id !== adminId) return;
     const target = players[targetId];
     if (!target) return;
 
     target.exp = (target.exp || 0) + 500;
+    processTribulationProgress(target);
     const vitals = syncVitals(target);
-    target.hp = vitals.maxHp;
-    target.mp = vitals.maxMp;
-    target.realmName = getRealmByExp(target.exp).name;
+    if (!target.isDead) {
+      target.hp = vitals.maxHp;
+      target.mp = vitals.maxMp;
+    }
 
     triggerSkillBanner('Tiên Đạo', `✨ TIÊN ĐẠO BAN PHƯỚC — ${target.name.toUpperCase()} NHẬN 500 LINH KHÍ! ✨`);
-    pushLog(`✨ Tiên đạo ban phước cho ${target.name}, nhận +500 linh khí (Cảnh giới hiện tại: ${target.realmName})!`);
+    pushLog(`✨ Tiên đạo ban phước cho ${target.name}, nhận +500 linh khí!`);
     broadcastState();
   });
 
-  // Hồi phục linh lực bằng cách tiêu hao linh khí (EXP)
   socket.on('recoverMpWithExp', () => {
     const p = players[socket.id];
-    if (!p) return;
+    if (!p || p.isDead) return;
     const vitals = syncVitals(p);
     const missingMp = vitals.maxMp - p.mp;
     if (missingMp <= 0) return;
@@ -530,10 +601,9 @@ io.on('connection', (socket) => {
     broadcastState();
   });
 
-  // Bật / tắt công pháp phòng ngự Tu la kim thân (tiêu hao linh lực khi bật/tắt)
-  socket.on('toggleTuLaKimThan', () => {
+  socket.on('activateTuLaKimThan', () => {
     const p = players[socket.id];
-    if (!p) return;
+    if (!p || p.isDead) return;
     const vitals = syncVitals(p);
     const tech = getTechById('tu_la_kim_than');
     if (!tech) return;
@@ -544,42 +614,41 @@ io.on('connection', (socket) => {
       return;
     }
 
+    if (p.tuLaKimThanUsed || p.tuLaKimThanActive) {
+      pushLog(`⛔ **Tu la kim thân** của ${p.name} chỉ dùng được 1 lần duy nhất!`);
+      broadcastState();
+      return;
+    }
+
     if (vitals.level < tech.minLevel) {
       pushLog(`⛔ ${p.name} cần đạt cấp ${tech.minLevel} mới vận được Tu la kim thân!`);
       broadcastState();
       return;
     }
 
-    const cost = tech.mpToggleCost || 35;
+    const cost = tech.mpCost || 45;
     if (p.mp < cost) {
-      pushLog(`⚡ ${p.name} không đủ linh lực (cần ${cost} MP) để bật/tắt Tu la kim thân!`);
+      pushLog(`⚡ ${p.name} không đủ linh lực (cần ${cost} MP) để bật Tu la kim thân!`);
       broadcastState();
       return;
     }
 
     p.mp -= cost;
-    p.tuLaKimThanActive = !p.tuLaKimThanActive;
-
-    if (p.tuLaKimThanActive) {
-      triggerSkillBanner(p.name, `🛡️ ${p.name.toUpperCase()} BẬT TU LA KIM THÂN — CHỐNG MỌI ĐÒN TẤN CÔNG! 🛡️`);
-      pushLog(`🛡️ ${p.name} tiêu hao ${cost} MP bật **Tu la kim thân** (chống mọi đòn tấn công)!`);
-    } else {
-      pushLog(`💨 ${p.name} tiêu hao ${cost} MP thu hồi **Tu la kim thân**.`);
-    }
-
+    p.tuLaKimThanActive = true;
+    triggerSkillBanner(p.name, `🛡️ ${p.name.toUpperCase()} BẬT TU LA KIM THÂN (CHỈ DÙNG 1 LẦN, -${cost} MP)! 🛡️`);
+    pushLog(`🛡️ ${p.name} tiêu hao ${cost} MP bật **Tu la kim thân** (chỉ có hiệu lực 1 lần)!`);
     broadcastState();
   });
 
-  // Tung 1 trong 6 công pháp tấn công (yêu cầu đã học công pháp, đạt cấp độ & đủ linh lực)
   socket.on('castAttackTechnique', ({ techId, targetId }) => {
     const caster = players[socket.id];
-    if (!caster) return;
+    if (!caster || caster.isDead) return;
     const vitals = syncVitals(caster);
     const tech = getTechById(techId);
     if (!tech || tech.type !== 'ATTACK') return;
 
     if (!caster.learnedTechs.includes(tech.id)) {
-      pushLog(`📜 ${caster.name} chưa câu được / chưa học công pháp ${tech.name}.`);
+      pushLog(`📜 ${caster.name} chưa học công pháp ${tech.name}.`);
       broadcastState();
       return;
     }
@@ -627,7 +696,7 @@ io.on('connection', (socket) => {
 
   socket.on('buyOrEquipRod', (rodId) => {
     const p = players[socket.id];
-    if (!p) return;
+    if (!p || p.isDead) return;
     const rod = getRodById(rodId);
     if (!rod) return;
 
@@ -650,7 +719,7 @@ io.on('connection', (socket) => {
 
   socket.on('claimDojoSpot', (spotId) => {
     const p = players[socket.id];
-    if (!p) return;
+    if (!p || p.isDead) return;
     const dojo = getDojoBySpot(spotId);
     if (!dojo) return;
 
@@ -682,7 +751,7 @@ io.on('connection', (socket) => {
 
   socket.on('castLine', () => {
     const p = players[socket.id];
-    if (!p) return;
+    if (!p || p.isDead) return;
     const alreadyFishing = Object.values(pendingCatches).some(c => c.ownerId === p.id && !c.stolen);
     if (alreadyFishing) return;
 
@@ -716,13 +785,12 @@ io.on('connection', (socket) => {
   socket.on('stealCatch', (catchId) => {
     const thief = players[socket.id];
     const targetCatch = pendingCatches[catchId];
-    if (!thief || !targetCatch || targetCatch.stolen) return;
+    if (!thief || thief.isDead || !targetCatch || targetCatch.stolen) return;
     if (targetCatch.ownerId === thief.id) return;
     if (Date.now() > targetCatch.expiresAt) return;
 
     const owner = players[targetCatch.ownerId];
-    if (owner && owner.tuLaKimThanActive) {
-      pushLog(`🛡️ ${owner.name} đang bật **Tu la kim thân**, ${thief.name} không thể cướp cá!`);
+    if (owner && consumeTuLaKimThanIfActive(owner, `cướp cá từ ${thief.name}`)) {
       broadcastState();
       return;
     }
