@@ -11,56 +11,36 @@
       user-select: none;
       -webkit-tap-highlight-color: transparent;
       font-family: system-ui, sans-serif;
-      background: radial-gradient(circle at 50% 10%, #2e1065 0%, #0b132b 45%, #050811 100%);
+      background: radial-gradient(circle at 50% 0%, #2e1065 0%, #090e20 48%, #040711 100%);
     }
 
     @keyframes fishFlyUp {
-      0% { transform: translateY(28px) scale(0.72) rotate(-10deg); opacity: 0.2; }
-      45% { transform: translateY(-16px) scale(1.18) rotate(8deg); opacity: 1; }
-      75% { transform: translateY(-8px) scale(1.06) rotate(-5deg); opacity: 1; }
-      100% { transform: translateY(-12px) scale(1) rotate(0deg); opacity: 1; }
+      0% { transform: translateY(24px) scale(0.75) rotate(-10deg); opacity: 0.25; }
+      45% { transform: translateY(-14px) scale(1.18) rotate(8deg); opacity: 1; }
+      75% { transform: translateY(-7px) scale(1.06) rotate(-4deg); opacity: 1; }
+      100% { transform: translateY(-10px) scale(1) rotate(0deg); opacity: 1; }
     }
 
     @keyframes skillFloat {
-      0% { transform: translateY(18px) scale(0.85); opacity: 0; }
-      20% { transform: translateY(0px) scale(1.05); opacity: 1; }
+      0% { transform: translateY(18px) scale(0.86); opacity: 0; }
+      18% { transform: translateY(0px) scale(1.05); opacity: 1; }
       85% { transform: translateY(-8px) scale(1); opacity: 1; }
       100% { transform: translateY(-20px) scale(0.95); opacity: 0; }
     }
 
-    @keyframes rodBob {
-      0%, 100% { transform: rotate(-4deg); }
-      50% { transform: rotate(5deg); }
-    }
-
-    @keyframes waterRipple {
-      0%, 100% { transform: scaleX(0.95); opacity: 0.55; }
-      50% { transform: scaleX(1.08); opacity: 0.95; }
-    }
-
-    @keyframes lightningStrike {
-      0%, 100% { opacity: 0; transform: translateY(-14px) scale(0.9); }
-      15%, 45%, 75% { opacity: 1; transform: translateY(0px) scale(1.12); }
-      30%, 60% { opacity: 0.25; transform: translateY(4px) scale(0.98); }
-    }
-
-    @keyframes fxBurst {
-      0% { transform: scale(0.5); opacity: 0; }
-      35% { transform: scale(1.18); opacity: 1; }
-      100% { transform: scale(1.45); opacity: 0; }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 18px rgba(34, 211, 238, 0.22); }
+      50% { box-shadow: 0 0 34px rgba(232, 121, 249, 0.42); }
     }
 
     .anim-fish-fly { animation: fishFlyUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
     .anim-skill-banner { animation: skillFloat 4.2s ease-in-out forwards; }
-    .anim-rod-bob { transform-origin: 28px 46px; animation: rodBob 1.7s ease-in-out infinite; }
-    .anim-ripple { transform-origin: center; animation: waterRipple 2.4s ease-in-out infinite; }
-    .anim-lightning { animation: lightningStrike 1.2s ease-in-out infinite; }
-    .anim-fx-burst { animation: fxBurst 1.8s ease-out forwards; }
+    .anim-pond-glow { animation: pulseGlow 3.2s ease-in-out infinite; }
   </style>
 </head>
-<body class="text-slate-100 min-h-screen flex flex-col items-center p-3">
+<body class="text-slate-100 min-h-screen flex flex-col items-center p-2.5 sm:p-4">
 
-  <!-- BẢNG THÔNG BÁO KHI HP VỀ 0 (RESET TOÀN BỘ CẤP ĐỘ VỀ 0) -->
+  <!-- BẢNG THÔNG BÁO KHI HP VỀ 0 -->
   <div id="deathModal" class="hidden fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4">
     <div class="bg-slate-900 border-2 border-rose-500 rounded-3xl p-6 max-w-md w-full text-center space-y-4 shadow-2xl">
       <div class="text-4xl">☠️</div>
@@ -74,12 +54,12 @@
     </div>
   </div>
 
-  <!-- HIỆU ỨNG CHỮ TUNG CHIÊU / ĐỘ KIẾP / TIÊN ĐẠO BAN PHƯỚC -->
-  <div id="skillBannerOverlay" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-40 pointer-events-none px-4 w-full max-w-2xl">
+  <!-- BANNER HIỆU ỨNG TOÀN MÀN HÌNH -->
+  <div id="skillBannerOverlay" class="hidden fixed top-14 left-1/2 -translate-x-1/2 z-40 pointer-events-none px-4 w-full max-w-2xl">
     <div id="skillBannerBox" class="anim-skill-banner bg-gradient-to-r from-amber-500/95 via-rose-600/95 to-purple-700/95 border-2 border-amber-200 text-white font-black text-center px-4 py-2.5 rounded-2xl shadow-2xl text-xs sm:text-sm tracking-wide"></div>
   </div>
 
-  <!-- MÀN HÌNH TẠO AVATAR & CHỌN ĐẠO BÀO -->
+  <!-- MODAL TẠO AVATAR & CHỌN ĐẠO BÀO -->
   <div id="avatarModal" class="fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4">
     <div class="bg-slate-900 border-2 border-cyan-500/50 rounded-3xl p-5 w-full max-w-md space-y-4 shadow-2xl">
       <h1 class="text-xl font-black text-center text-cyan-300">🪷 VẠN ĐẠO TIÊN HỒ</h1>
@@ -167,7 +147,7 @@
 
   <main class="w-full max-w-6xl space-y-3">
 
-    <!-- BẢNG QUYỀN ADMIN -->
+    <!-- QUYỀN ADMIN -->
     <section id="adminPanel" class="hidden bg-amber-950/45 border-2 border-amber-500/60 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
       <div class="flex items-center gap-2 flex-wrap">
         <span class="font-black uppercase text-amber-300">👑 Quyền Admin Tiên Hồ:</span>
@@ -178,22 +158,47 @@
       </button>
     </section>
 
-    <!-- LUẬT ĐỘ KIẾP & QUY TẮC TIÊN HỒ -->
-    <section class="bg-slate-900/90 border border-amber-500/30 rounded-2xl px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
-      <span class="font-black text-amber-300">⚡ Đài Phi Thăng Độ Kiếp:</span>
-      <span class="text-slate-300">
-        <b class="text-emerald-300">40%</b> thành công •
-        <b class="text-amber-300">40%</b> thất bại (-400 linh khí) •
-        <b class="text-rose-400">20%</b> thân tử đạo tiêu (HP = 0, cấp về 0)
-      </span>
+    <!-- SÂN KHẤU HỒ TIÊN GIỚI ĐỘNG (CANVAS + 5 CHỖ QUANH HỒ + CÁ BAY LÊN) -->
+    <section class="anim-pond-glow relative rounded-3xl border-2 border-cyan-400/40 bg-gradient-to-b from-indigo-950/90 via-cyan-950/90 to-slate-950 p-3.5 sm:p-4 space-y-3 overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-black uppercase text-cyan-200">🪷 Hồ Tiên Giới Động — 5 Chỗ Ngồi Quanh Hồ & Đài Phi Thăng</h2>
+          <p id="tribulationStatusText" class="text-[11px] text-cyan-100/80">
+            Mặt hồ linh khí dạt dào • Độ kiếp: 40% thành công, 40% trừ 400 linh khí, 20% thân tử đạo tiêu
+          </p>
+        </div>
+        <button id="castBtn" onclick="castLine()"
+          class="px-5 py-2.5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs shadow-lg active:scale-95 transition disabled:opacity-40">
+          🎣 QUĂNG CẦN CÂU (5s BỎ GIỎ)
+        </button>
+      </div>
+
+      <!-- Khung Canvas hoạt ảnh mặt hồ, sét độ kiếp, vệt chiêu thức và cá tung bọt -->
+      <div class="relative rounded-2xl overflow-hidden border border-cyan-300/30 bg-slate-950 shadow-inner">
+        <canvas id="immortalPondCanvas" width="1100" height="340" class="w-full h-[230px] sm:h-[310px] block"></canvas>
+
+        <!-- Lớp cá đang bay lên trên mặt hồ để bấm cướp nhanh -->
+        <div id="pondCatchesOverlay" class="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-center gap-2 pointer-events-none"></div>
+      </div>
+
+      <!-- Thẻ 5 chỗ ngồi xung quanh hồ theo thứ tự bậc 1 -> bậc 5 -->
+      <div id="fishingStageGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5"></div>
     </section>
 
-    <!-- KHU VỰC PK SÒNG PHẲNG: "TA CHỊU HẾT NỔI RỒI" -> "TA MUỐN GIẾT NGƯƠI" -->
-    <section class="bg-gradient-to-r from-rose-950/70 via-slate-900 to-purple-950/70 border border-rose-500/40 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+    <!-- CỬA SỔ CƯỚP CÁ TRONG 5 GIÂY -->
+    <section id="stealAlertSection" class="hidden bg-rose-950/75 border-2 border-rose-500 rounded-2xl p-3 space-y-2 shadow-xl">
+      <div class="text-xs font-black uppercase tracking-wider text-rose-200">
+        ⚔️ CƠ HỘI CƯỚP CÁ TRONG 5 GIÂY — Chỉ cướp được người cấp thấp hơn & tốn nhiều MP
+      </div>
+      <div id="activeCatchesList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+    </section>
+
+    <!-- QUYẾT CHIẾN THUẦN PK: "TA CHỊU HẾT NỔI RỒI" -> "TA MUỐN GIẾT NGƯƠI" -->
+    <section class="bg-gradient-to-r from-rose-950/75 via-slate-900 to-purple-950/75 border border-rose-500/45 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
       <div>
         <div class="font-black uppercase text-rose-300">🔥 Ta Chịu Hết Nổi Rồi — Quyết Chiến Thuần PK</div>
         <div id="pkEligibilityText" class="text-[11px] text-slate-300 mt-0.5">
-          Chỉ mở khi bạn cấp thấp hơn và đã bị đối thủ cấp cao hơn cướp trên 5 con cá. Bỏ giới hạn cấp công pháp & loại bỏ kim thân; người thua bị trừ 1 cấp.
+          Mở khi bạn cấp thấp hơn và bị đối thủ cấp cao hơn cướp trên 5 con cá. Bỏ giới hạn cấp công pháp & loại bỏ kim thân; người thua bị trừ 1 cấp.
         </div>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
@@ -205,14 +210,21 @@
       </div>
     </section>
 
-    <!-- HỆ THỐNG CÔNG PHÁP -->
+    <!-- HỆ THỐNG CÔNG PHÁP ĐẦY ĐỦ -->
     <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-sm font-black uppercase text-rose-300">⚔️ Công Pháp Tu Tiên (10 Chiêu Thức + 1 Phòng Ngự)</h2>
-          <p class="text-[11px] text-slate-400">Bao gồm 4 công pháp hiếm không yêu cầu cấp độ: Càn khôn đại na di, Thiên hoả tam huyền biến, Xuân thu thiền, Đại lôi biến. Đồ sát người khác bị thiên đạo phản phệ trừ 1 cấp.</p>
+          <h2 class="text-sm font-black uppercase text-rose-300">⚔️ Công Pháp Tu Tiên Đầy Đủ (10 Chiêu Tấn Công + 1 Phòng Ngự)</h2>
+          <p class="text-[11px] text-slate-400">
+            Gồm 4 chiêu hiếm không cần cấp: <b>Càn khôn đại na di</b>, <b>Thiên hoả tam huyền biến</b>, <b>Xuân thu thiền</b>, <b>Đại lôi biến</b>. Đồ sát người chơi khác sẽ bị thiên đạo phản phệ trừ 1 cấp.
+          </p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
+          <div class="flex rounded-xl bg-slate-950 border border-slate-800 p-0.5 text-[11px] font-bold">
+            <button type="button" onclick="setTechFilter('all')" id="filterAllBtn" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white">Tất cả</button>
+            <button type="button" onclick="setTechFilter('rare4')" id="filterRare4Btn" class="px-2.5 py-1 rounded-lg text-slate-300">4 Chiêu hiếm</button>
+            <button type="button" onclick="setTechFilter('learned')" id="filterLearnedBtn" class="px-2.5 py-1 rounded-lg text-slate-300">Đã học</button>
+          </div>
           <select id="attackTargetSelect" class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white"></select>
           <button id="tuLaShieldBtn" onclick="activateTuLaKimThan()"
             class="px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-xs shadow disabled:opacity-40">
@@ -222,47 +234,6 @@
       </div>
 
       <div id="techniquesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs"></div>
-    </section>
-
-    <!-- HỒ TIÊN GIỚI & 5 CHỖ NGỒI XUNG QUANH -->
-    <section class="relative bg-gradient-to-b from-indigo-950 via-cyan-950 to-slate-950 border-2 border-cyan-400/35 rounded-3xl p-4 space-y-3 overflow-hidden shadow-2xl">
-      <!-- Lớp hiệu ứng chiêu thức / sét độ kiếp toàn hồ -->
-      <div id="pondEffectsLayer" class="pointer-events-none absolute inset-0 z-20 overflow-hidden"></div>
-
-      <div class="relative z-10 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 class="text-sm font-black uppercase text-cyan-200">🪷 Hồ Tiên Giới — 5 Chỗ Ngồi Quanh Hồ (Càng Cao Càng Đẹp)</h2>
-          <p class="text-[11px] text-cyan-100/75">Đài Phi Thăng nằm ngay tâm hồ — độ kiếp sét đánh hiển thị cho toàn bộ tiên hồ thấy</p>
-        </div>
-        <button id="castBtn" onclick="castLine()"
-          class="px-5 py-2.5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs shadow-lg active:scale-95 transition disabled:opacity-40">
-          🎣 QUĂNG CẦN CÂU (5s BỎ GIỎ)
-        </button>
-      </div>
-
-      <!-- Trung tâm Hồ Tiên Giới & Đài Phi Thăng -->
-      <div class="relative z-10 rounded-2xl border border-cyan-300/25 bg-gradient-to-r from-cyan-900/35 via-indigo-900/45 to-purple-900/35 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <span class="text-2xl">⛩️</span>
-          <div>
-            <div class="text-xs font-black text-amber-200 uppercase">Đài Phi Thăng Trung Tâm Hồ Tiên Giới</div>
-            <div id="tribulationStatusText" class="text-[11px] text-cyan-100/80">Mặt hồ linh khí dạt dào • Không có tu sĩ đang độ kiếp</div>
-          </div>
-        </div>
-        <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-cyan-500/20 border border-cyan-300/40 text-cyan-200">
-          Cướp cá: Phải cao cấp hơn • Tốn nhiều MP
-        </span>
-      </div>
-
-      <div id="fishingStageGrid" class="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5"></div>
-    </section>
-
-    <!-- CỬA SỔ CƯỚP CÁ TRONG 5 GIÂY -->
-    <section id="stealAlertSection" class="hidden bg-rose-950/70 border-2 border-rose-500 rounded-2xl p-3 space-y-2 shadow-xl">
-      <div class="text-xs font-black uppercase tracking-wider text-rose-200">
-        ⚔️ CƠ HỘI CƯỚP CÁ TRONG 5 GIÂY — "Đạo hữu, vật này có cơ duyên với ta!" (Chỉ cướp được người cấp thấp hơn)
-      </div>
-      <div id="activeCatchesList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
     </section>
 
     <!-- DANH SÁCH 5 CHỖ CÂU -->
