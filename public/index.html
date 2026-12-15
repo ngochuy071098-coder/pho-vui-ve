@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Phố Vui Vẻ - Mini Game Multiplayer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    body { user-select: none; -webkit-tap-highlight-color: transparent; font-family: system-ui, sans-serif; }
+    canvas { touch-action: none; }
+  </style>
+</head>
+<body class="bg-emerald-950 text-white min-h-screen flex flex-col items-center">
+
+  <!-- MÀN HÌNH 1: TẠO AVATAR -->
+  <div id="avatarScreen" class="fixed inset-0 bg-emerald-900/95 z-50 flex items-center justify-center p-4">
+    <div class="bg-white text-gray-800 rounded-3xl p-6 w-full max-w-sm shadow-2xl space-y-4">
+      <h1 class="text-2xl font-extrabold text-center text-emerald-700">Tạo Nhân Vật</h1>
+      <p class="text-xs text-center text-gray-500">Tặng ngay <span class="font-bold text-amber-600">10.000 xu</span> khi vào phố!</p>
+
+      <div>
+        <label class="text-xs font-bold uppercase text-gray-500">Tên hiển thị</label>
+        <input id="playerName" type="text" placeholder="Nhập tên của bạn..." maxlength="14"
+          class="w-full mt-1 px-3 py-2 border-2 border-emerald-200 rounded-xl focus:outline-none focus:border-emerald-500 font-bold" />
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div>
+          <label class="text-xs font-bold text-gray-500">Màu tóc</label>
+          <input id="hairColor" type="color" value="#2563eb" class="w-full h-10 rounded-lg cursor-pointer mt-1" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-gray-500">Màu áo</label>
+          <input id="outfitColor" type="color" value="#ef4444" class="w-full h-10 rounded-lg cursor-pointer mt-1" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-gray-500">Phụ kiện</label>
+          <select id="accessory" class="w-full h-10 border rounded-lg mt-1 text-lg text-center">
+            <option value="👑">👑 Vương miện</option>
+            <option value="🎀">🎀 Nơ hồng</option>
+            <option value="🕶️">🕶️ Kính ngầu</option>
+            <option value="🎩">🎩 Mũ ảo thuật</option>
+            <option value="🌸">🌸 Hoa anh đào</option>
+          </select>
+        </div>
+      </div>
+
+      <button onclick="enterTown()"
+        class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition text-white font-extrabold rounded-2xl shadow-lg">
+        VÀO PHỐ NGAY →
+      </button>
+    </div>
+  </div>
+
+  <!-- THANH TRẠNG THÁI TRÊN CÙNG -->
+  <header class="w-full max-w-3xl flex items-center justify-between px-4 py-2.5 bg-emerald-900 border-b border-emerald-700">
+    <div class="flex items-center gap-2">
+      <span id="hudName" class="font-bold text-sm bg-emerald-800 px-3 py-1 rounded-full">---</span>
+      <span id="hudCoins" class="font-extrabold text-sm bg-amber-500 text-amber-950 px-3 py-1 rounded-full">10.000 xu</span>
+    </div>
+    <div class="flex gap-1.5 text-xs font-bold">
+      <button onclick="switchTab('town')" class="px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600">🏙️ Phố</button>
+      <button onclick="switchTab('baucua')" class="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500">🎲 Bầu Cua</button>
+      <button onclick="switchTab('fishing')" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500">🎣 Câu Cá</button>
+      <button onclick="switchTab('chess')" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500">♟️ Cờ Tướng</button>
+    </div>
+  </header>
+
+  <!-- TAB 1: KHU PHỐ 2D GIAO LƯU -->
+  <main id="tab-town" class="w-full max-w-3xl flex-1 flex flex-col items-center p-3 gap-2">
+    <div class="relative w-full overflow-hidden rounded-2xl border-4 border-emerald-700 shadow-xl bg-sky-200">
+      <canvas id="townCanvas" width="800" height="380" class="w-full h-auto block cursor-pointer"></canvas>
+      <div class="absolute top-2 left-2 bg-black/50 text-white text-xs px-2.5 py-1 rounded-full">
+        Chạm vào đường phố để di chuyển • Bấm nút phía trên để vào sới
+      </div>
+    </div>
+
+    <!-- Thanh Chat nhanh -->
+    <div class="w-full flex gap-2">
+      <input id="chatInput" type="text" placeholder="Nhắn tin hiện trên đầu nhân vật..."
+        onkeydown="if(event.key==='Enter') sendChat()"
+        class="flex-1 px-4 py-2 rounded-xl bg-emerald-900 border border-emerald-700 text-sm focus:outline-none" />
+      <button onclick="sendChat()" class="px-4 py-2 bg-emerald-500 text-emerald-950 font-bold rounded-xl text-sm">Gửi</button>
+    </div>
+  </main>
+
+  <!-- TAB 2: BẦU CUA TÔM CÁ (GIỐNG ẢNH MẪU) -->
+  <section id="tab-baucua" class="hidden w-full max-w-md p-4 flex-col gap-3">
+    <div class="bg-emerald-900 rounded-3xl p-4 border-2 border-emerald-600 text-center space-y-2 shadow-xl">
+      <div class="flex justify-between items-center text-xs">
+        <span class="bg-emerald-800 px-2.5 py-1 rounded-full">Sới Bầu Cua Chung</span>
+        <span id="bcTimer" class="bg-amber-400 text-amber-950 font-black px-3 py-1 rounded-full">15s</span>
+      </div>
+
+      <!-- Đĩa kết quả -->
+      <div id="bcBowl" class="py-3 bg-emerald-950/60 rounded-2xl border border-emerald-700">
+        <div id="bcDiceDisplay" class="text-4xl tracking-widest">🎲 🎲 🎲</div>
+        <div id="bcStatusText" class="text-xs text-emerald-300 mt-1 font-semibold">Đang nhận cược...</div>
+      </div>
+
+      <!-- Lịch sử ván trước -->
+      <div class="flex items-center justify-center gap-2 text-xs text-emerald-300">
+        <span>Ván trước:</span>
+        <div id="bcHistory" class="flex gap-1.5"></div>
+      </div>
+    </div>
+
+    <!-- Chọn mức phỉnh cược -->
+    <div class="flex justify-center gap-2">
+      <button onclick="selectChip(100)" class="chip-btn px-3 py-1.5 rounded-full bg-rose-600 font-bold text-xs ring-2 ring-white">100</button>
+      <button onclick="selectChip(500)" class="chip-btn px-3 py-1.5 rounded-full bg-blue-600 font-bold text-xs">500</button>
+      <button onclick="selectChip(1000)" class="chip-btn px-3 py-1.5 rounded-full bg-purple-600 font-bold text-xs">1K</button>
+      <button onclick="selectChip(5000)" class="chip-btn px-3 py-1.5 rounded-full bg-amber-600 font-bold text-xs">5K</button>
+    </div>
+
+    <!-- 6 ô linh vật -->
+    <div class="grid grid-cols-3 gap-2.5" id="bcBoard">
+      <button onclick="betItem('nai')" class="bg-amber-50 text-gray-900 rounded-2xl p-3 border-4 border-amber-400 flex flex-col items-center active:scale-95 transition relative">
+        <span id="bet-nai" class="absolute top-1 right-1 bg-rose-600 text-white text-[10px] font-bold px-1.5 rounded-full hidden">0</span>
+        <span class="text-4xl">🦌</span>
+        <span class="font-black text-xs mt-1">NAI</span>
+      </button>
+      <button onclick="betItem('bau')" class="bg-amber-50 text-gray-900 rounded-2xl p-3 border-4 border-amber-400 flex flex-col items-center active:scale-95 transition relative">
+        <span id="bet-bau" class="absolute top-1 right-1 bg-rose-600 text-white text-[10px] font-bold px-1.5 rounded-full hidden">0</span>
+        <span class="text-4xl">🍐</span>
+        <span class="font-black text-xs mt-1">BẦU</span>
+      </button>
+      <button onclick="betItem('ga')" class="bg-amber-50 text-gray-900 rounded-2xl p-3 border-4 border-amber-400 flex flex-col items-center active:scale-95 transition relative">
+        <span id="bet-ga" class="absolute top-1 right-1 bg-rose-600 text-white text-[10px] font-bold px-1.5 rounded-full hidden">0</span>
+        <span class="text-4xl">🐓</span>
+        <span class="font-black text-xs mt-1">GÀ</span>
+      </button>
+      <button onclick="betItem('ca')" class="bg-amber-50 text-gray-900 rounded-2xl p-3 border-4 border-amber-400 flex flex-col items-center active:scale-95 transition relative">
+        <span id="bet-ca" class="absolute top-1 right-1 bg-rose-600 text-white text-[10px] font-bold px-1.5 rounded-full hidden">0</span>
+        <span class="text-4xl">🐟</span>
+        <span class="font-black text-xs mt-1">CÁ</span>
+      </button>
+      <button onclick="betItem('cua')" class="bg-amber-50 text-gray-900 rounded-2xl p-3 border-4 border-amber-400 flex flex-col items-center active:scale-95 transition relative">
+        <span id="bet-cua" class="absolute top-1 right-1 bg-rose-600 text-white text-[10px] font-bold px-1.5 rounded-full hidden">0</span>
+        <span class="text-4xl">🦀</span>
+        <span class="font-black text-xs mt-1">CUA</span>
+      </button>
+      <button onclick="betItem('tom')" class="bg-amber-50 text-gray-900 rounded-2xl p-3 border-4 border-amber-400 flex flex-col items-center active:scale-95 transition relative">
+        <span id="bet-tom" class="absolute top-1 right-1 bg-rose-600 text-white text-[10px] font-bold px-1.5 rounded-full hidden">0</span>
+        <span class="text-4xl">🦐</span>
+        <span class="font-black text-xs mt-1">TÔM</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- TAB 3: CÂU CÁ KIẾM XU -->
+  <section id="tab-fishing" class="hidden w-full max-w-md p-4 flex-col items-center gap-4 text-center">
+    <div class="w-full bg-sky-900 rounded-3xl p-6 border-2 border-sky-500 space-y-4">
+      <h2 class="text-xl font-extrabold text-sky-200">Hồ Câu Giải Trí</h2>
+      <p class="text-xs text-sky-300">Mỗi lượt thả câu tốn <b>200 xu</b> tiền mồi. Câu trúng Rùa Thần nhận ngay <b>10.000 xu</b>!</p>
+      <div id="fishStage" class="h-36 bg-sky-950 rounded-2xl flex flex-col items-center justify-center border border-sky-700">
+        <span id="fishIcon" class="text-5xl">🌊</span>
+        <span id="fishMsg" class="text-sm font-bold text-sky-200 mt-2">Sẵn sàng thả cần...</span>
+      </div>
+      <button id="fishBtn" onclick="castRod()"
+        class="w-full py-3 bg-amber-500 hover:bg-amber-400 text-amber-950 font-black rounded-2xl shadow-lg active:scale-95 transition">
+        🎣 THẢ CẦN CÂU (-200 XU)
+      </button>
+    </div>
+  </section>
+
+  <!-- TAB 4: BÀN CỜ TƯỚNG ĐỒNG BỘ 2 NGƯỜI -->
+  <section id="tab-chess" class="hidden w-full max-w-md p-3 flex-col items-center gap-2">
+    <div class="w-full flex justify-between items-center text-xs bg-amber-900/60 px-3 py-2 rounded-xl">
+      <span id="chessStatus">Bấm chọn quân cờ rồi bấm ô muốn đi</span>
+      <button onclick="resetXiangqi()" class="bg-rose-600 px-2.5 py-1 rounded-lg font-bold">Xếp lại bàn</button>
+    </div>
+    <div id="xiangqiBoard" class="grid grid-cols-9 bg-amber-200 border-4 border-amber-800 rounded-xl p-1.5 gap-0.5 w-full aspect-[9/10]"></div>
+  </section>
+
+  <script src="game.js"></script>
+</body>
+</html>
