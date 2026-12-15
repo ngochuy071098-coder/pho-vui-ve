@@ -1,4 +1,24 @@
 import { createImmortalPond3D } from './pond3d.js';
+
+window.openAvatarModal = (...args) => openAvatarModal(...args);
+window.enterWorld = (...args) => enterWorld(...args);
+window.syncOutfitOptions = (...args) => syncOutfitOptions(...args);
+window.updatePreviewAvatar = (...args) => updatePreviewAvatar(...args);
+window.triggerAscension = (...args) => triggerAscension(...args);
+window.buyOrEquipPack = (...args) => buyOrEquipPack(...args);
+window.revivePlayer = (...args) => revivePlayer(...args);
+window.adminBlessExp = (...args) => adminBlessExp(...args);
+window.recoverMpWithExp = (...args) => recoverMpWithExp(...args);
+window.activateTuLaKimThan = (...args) => activateTuLaKimThan(...args);
+window.castAttackTechnique = (...args) => castAttackTechnique(...args);
+window.challengeKillRival = (...args) => challengeKillRival(...args);
+window.buyOrEquipRod = (...args) => buyOrEquipRod(...args);
+window.claimDojoSpot = (...args) => claimDojoSpot(...args);
+window.castLine = (...args) => castLine(...args);
+window.stealCatch = (...args) => stealCatch(...args);
+window.setTechFilter = (...args) => setTechFilter(...args);
+window.updatePkButtonState = (...args) => updatePkButtonState(...args);
+import { createImmortalPond3D } from './pond3d.js';
 const socket = io();
 
 const RARE_4_IDS = new Set([
