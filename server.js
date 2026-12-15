@@ -9,175 +9,218 @@ const io = new Server(server);
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-const players = {};
-const BAU_CUA_ITEMS = ['nai', 'bau', 'ga', 'ca', 'cua', 'tom'];
-let bauCuaState = {
-  phase: 'BETTING',
-  timer: 15,
-  bets: {}, // { socketId: { nai: 0, ... } }
-  lastResult: ['ga', 'nai', 'ca'],
-  history: []
+const ITEMS = ['nai', 'bau', 'ga', 'ca', 'cua', 'tom'];
+const INITIAL_COINS = 10000;
+
+let dealerId = null;
+const players = {}; // { socketId: { id, name, isDealer, coins, bets: { nai: 0... } } }
+
+// Tỉ lệ thắng do nhà cái quy định (hệ số trả thưởng cho mỗi 1 xu thắng, vd 1 = ăn 1:1, 2 = ăn 1:2, 0.5 = ăn 0.5)
+// Trọng số ra mặt (weight) để nhà cái điều chỉnh xác suất xuất hiện (mặc định bằng nhau = 100)
+let oddsConfig = {
+  payoutMultiplier: 1, // 1 nghĩa là đặt 1000 thắng được 1000 lãi (+ gốc = 2000)
+  weights: { nai: 100, bau: 100, ga: 100, ca: 100, cua: 100, tom: 100 }
 };
 
-function getAllPublicBets() {
-  const list = [];
-  for (const [id, userBets] of Object.entries(bauCuaState.bets)) {
-    if (!players[id]) continue;
-    list.push({
-      id,
-      name: players[id].name,
-      accessory: players[id].accessory,
-      bets: userBets
-    });
-  }
-  return list;
-}
+let roundState = {
+  status: 'BETTING', // 'BETTING' | 'OPENED'
+  lastDice: ['ga', 'nai', 'ca'],
+  lastRoundSummary: []
+};
 
-setInterval(() => {
-  bauCuaState.timer--;
-  if (bauCuaState.timer <= 0) {
-    if (bauCuaState.phase === 'BETTING') {
-      bauCuaState.phase = 'RESULT';
-      bauCuaState.timer = 6;
-      const res = [
-        BAU_CUA_ITEMS[Math.floor(Math.random() * 6)],
-        BAU_CUA_ITEMS[Math.floor(Math.random() * 6)],
-        BAU_CUA_ITEMS[Math.floor(Math.random() * 6)]
-      ];
-      bauCuaState.lastResult = res;
-      bauCuaState.history.unshift(res);
-      if (bauCuaState.history.length > 5) bauCuaState.history.pop();
-
-      for (const [id, userBets] of Object.entries(bauCuaState.bets)) {
-        if (!players[id]) continue;
-        let winTotal = 0;
-        for (const item of BAU_CUA_ITEMS) {
-          const betAmount = userBets[item] || 0;
-          if (betAmount > 0) {
-            const count = res.filter(r => r === item).length;
-            if (count > 0) winTotal += betAmount + betAmount * count;
-          }
-        }
-        players[id].coins += winTotal;
-        io.to(id).emit('bauCuaPayout', { winTotal, coins: players[id].coins, result: res });
-      }
-      io.emit('updatePlayers', players);
-    } else {
-      bauCuaState.phase = 'BETTING';
-      bauCuaState.timer = 15;
-      bauCuaState.bets = {};
-      io.emit('updateAllBets', []);
+function pickWeightedDice() {
+  const result = [];
+  for (let d = 0; d < 3; d++) {
+    const totalW = ITEMS.reduce((sum, item) => sum + Math.max(0, Number(oddsConfig.weights[item] ?? 100)), 0);
+    if (totalW <= 0) {
+      result.push(ITEMS[Math.floor(Math.random() * ITEMS.length)]);
+      continue;
     }
-  }
-  io.emit('bauCuaTick', {
-    phase: bauCuaState.phase,
-    timer: bauCuaState.timer,
-    lastResult: bauCuaState.lastResult,
-    history: bauCuaState.history
-  });
-}, 1000);
-
-const FISH_POOL = [
-  { name: 'Cá Rô Đồng', price: 300, chance: 0.45, icon: '🐟' },
-  { name: 'Cá Chép Vàng', price: 800, chance: 0.30, icon: '🐠' },
-  { name: 'Tôm Hùm Đất', price: 1500, chance: 0.15, icon: '🦞' },
-  { name: 'Cá Mập Con', price: 3500, chance: 0.08, icon: '🦈' },
-  { name: 'Rùa Thần Kim Quy', price: 10000, chance: 0.02, icon: '🐢' }
-];
-
-io.on('connection', (socket) => {
-  socket.on('joinGame', ({ name, hairColor, outfitColor, accessory }) => {
-    players[socket.id] = {
-      id: socket.id,
-      name: (name || 'Khách').slice(0, 14),
-      hairColor: hairColor || '#3b82f6',
-      outfitColor: outfitColor || '#ef4444',
-      accessory: accessory || '👑',
-      x: 200 + Math.random() * 300,
-      y: 260,
-      coins: 10000,
-      room: 'town',
-      chat: '',
-      chatTime: 0
-    };
-    socket.emit('initSelf', players[socket.id]);
-    socket.emit('updateAllBets', getAllPublicBets());
-    io.emit('updatePlayers', players);
-  });
-
-  // Cập nhật tab/bàn mà người chơi đang đứng
-  socket.on('changeRoom', (roomName) => {
-    if (players[socket.id]) {
-      players[socket.id].room = roomName;
-      io.emit('updatePlayers', players);
-    }
-  });
-
-  socket.on('move', ({ x, y }) => {
-    if (players[socket.id]) {
-      players[socket.id].x = Math.max(40, Math.min(760, x));
-      players[socket.id].y = Math.max(210, Math.min(340, y));
-      io.emit('updatePlayers', players);
-    }
-  });
-
-  socket.on('chat', (msg) => {
-    if (players[socket.id] && msg) {
-      players[socket.id].chat = String(msg).slice(0, 40);
-      players[socket.id].chatTime = Date.now();
-      io.emit('updatePlayers', players);
-    }
-  });
-
-  socket.on('placeBet', ({ item, amount }) => {
-    const p = players[socket.id];
-    if (!p || bauCuaState.phase !== 'BETTING') return;
-    if (!BAU_CUA_ITEMS.includes(item) || amount <= 0 || p.coins < amount) return;
-
-    p.coins -= amount;
-    if (!bauCuaState.bets[socket.id]) bauCuaState.bets[socket.id] = {};
-    bauCuaState.bets[socket.id][item] = (bauCuaState.bets[socket.id][item] || 0) + amount;
-
-    socket.emit('updateCoins', p.coins);
-    socket.emit('betSuccess', bauCuaState.bets[socket.id]);
-    io.emit('updateAllBets', getAllPublicBets());
-    io.emit('updatePlayers', players);
-  });
-
-  socket.on('fishCatch', () => {
-    const p = players[socket.id];
-    if (!p || p.coins < 200) return;
-    p.coins -= 200;
-
-    const r = Math.random();
-    let acc = 0;
-    let caught = FISH_POOL[0];
-    for (const f of FISH_POOL) {
-      acc += f.chance;
-      if (r <= acc) {
-        caught = f;
+    let r = Math.random() * totalW;
+    let chosen = ITEMS[0];
+    for (const item of ITEMS) {
+      const w = Math.max(0, Number(oddsConfig.weights[item] ?? 100));
+      if (r <= w) {
+        chosen = item;
         break;
       }
+      r -= w;
     }
-    p.coins += caught.price;
-    socket.emit('fishResult', { caught, coins: p.coins });
-    io.emit('fishBroadcast', { name: p.name, accessory: p.accessory, caught });
-    io.emit('updatePlayers', players);
+    result.push(chosen);
+  }
+  return result;
+}
+
+function getPublicState() {
+  return {
+    dealerId,
+    players,
+    oddsConfig,
+    roundState
+  };
+}
+
+function broadcastState() {
+  io.emit('stateUpdate', getPublicState());
+}
+
+io.on('connection', (socket) => {
+  socket.emit('stateUpdate', getPublicState());
+
+  socket.on('joinTable', ({ name, wantDealer }) => {
+    const cleanName = (name || 'Người chơi').trim().slice(0, 14) || 'Người chơi';
+    const asDealer = Boolean(wantDealer) && !dealerId;
+    if (asDealer) {
+      dealerId = socket.id;
+    }
+
+    players[socket.id] = {
+      id: socket.id,
+      name: cleanName,
+      isDealer: asDealer,
+      coins: INITIAL_COINS,
+      bets: { nai: 0, bau: 0, ga: 0, ca: 0, cua: 0, tom: 0 },
+      lastWin: 0
+    };
+
+    socket.emit('joined', { id: socket.id, isDealer: asDealer });
+    broadcastState();
   });
 
-  socket.on('xiangqiMove', (moveData) => {
-    socket.broadcast.emit('xiangqiSync', { by: players[socket.id]?.name, ...moveData });
+  // Nhà cái nhận chức hoặc nhường chức
+  socket.on('claimDealer', () => {
+    if (!players[socket.id]) return;
+    if (!dealerId || dealerId === socket.id) {
+      dealerId = socket.id;
+      Object.values(players).forEach(p => {
+        p.isDealer = p.id === dealerId;
+      });
+      broadcastState();
+    }
+  });
+
+  // Nhà cái cập nhật tỉ lệ thắng & trọng số từng ô
+  socket.on('updateOdds', (newConfig) => {
+    if (socket.id !== dealerId) return;
+    const mult = Number(newConfig.payoutMultiplier);
+    if (!Number.isNaN(mult) && mult >= 0.1 && mult <= 20) {
+      oddsConfig.payoutMultiplier = mult;
+    }
+    if (newConfig.weights) {
+      for (const item of ITEMS) {
+        const w = Number(newConfig.weights[item]);
+        if (!Number.isNaN(w) && w >= 0 && w <= 1000) {
+          oddsConfig.weights[item] = w;
+        }
+      }
+    }
+    broadcastState();
+  });
+
+  // Người chơi đặt cược trong pha BETTING
+  socket.on('placeBet', ({ item, amount }) => {
+    const p = players[socket.id];
+    if (!p || roundState.status !== 'BETTING') return;
+    if (!ITEMS.includes(item)) return;
+    const amt = Math.floor(Number(amount));
+    if (!amt || amt <= 0 || p.coins < amt) return;
+
+    p.coins -= amt;
+    p.bets[item] += amt;
+    broadcastState();
+  });
+
+  // Người chơi xóa cược ván hiện tại (hoàn lại tiền khi chưa xổ)
+  socket.on('clearMyBets', () => {
+    const p = players[socket.id];
+    if (!p || roundState.status !== 'BETTING') return;
+    let refund = 0;
+    for (const item of ITEMS) {
+      refund += p.bets[item];
+      p.bets[item] = 0;
+    }
+    p.coins += refund;
+    broadcastState();
+  });
+
+  // Nhà cái bấm xổ / mở bát
+  socket.on('openDice', () => {
+    if (socket.id !== dealerId || roundState.status !== 'BETTING') return;
+
+    const dice = pickWeightedDice();
+    roundState.status = 'OPENED';
+    roundState.lastDice = dice;
+
+    const summary = [];
+    for (const p of Object.values(players)) {
+      let totalBet = 0;
+      let winPayout = 0; // Tổng tiền nhận lại (gốc trúng + tiền thắng theo hệ số nhà cái)
+
+      for (const item of ITEMS) {
+        const bet = p.bets[item] || 0;
+        totalBet += bet;
+        if (bet > 0) {
+          const matchCount = dice.filter(d => d === item).length;
+          if (matchCount > 0) {
+            const profit = Math.round(bet * matchCount * oddsConfig.payoutMultiplier);
+            winPayout += bet + profit;
+          }
+        }
+      }
+
+      p.coins += winPayout;
+      const net = winPayout - totalBet;
+      p.lastWin = net;
+
+      if (totalBet > 0) {
+        summary.push({
+          name: p.name,
+          isDealer: p.isDealer,
+          totalBet,
+          winPayout,
+          net
+        });
+      }
+    }
+
+    roundState.lastRoundSummary = summary;
+    broadcastState();
+  });
+
+  // Nhà cái mở ván mới (reset cược của ván cũ)
+  socket.on('newRound', () => {
+    if (socket.id !== dealerId) return;
+    roundState.status = 'BETTING';
+    roundState.lastRoundSummary = [];
+    for (const p of Object.values(players)) {
+      p.bets = { nai: 0, bau: 0, ga: 0, ca: 0, cua: 0, tom: 0 };
+      p.lastWin = 0;
+    }
+    broadcastState();
+  });
+
+  // Cấp lại 10.000 xu nếu người chơi hết tiền hoặc muốn nạp lại
+  socket.on('refillCoins', () => {
+    const p = players[socket.id];
+    if (!p) return;
+    p.coins = INITIAL_COINS;
+    broadcastState();
   });
 
   socket.on('disconnect', () => {
     delete players[socket.id];
-    delete bauCuaState.bets[socket.id];
-    io.emit('updateAllBets', getAllPublicBets());
-    io.emit('updatePlayers', players);
+    if (dealerId === socket.id) {
+      const remaining = Object.keys(players);
+      dealerId = remaining.length > 0 ? remaining[0] : null;
+      if (dealerId && players[dealerId]) {
+        players[dealerId].isDealer = true;
+      }
+    }
+    broadcastState();
   });
 });
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
-  console.log(`Server đang chạy tại cổng ${PORT}`);
+  console.log(`Xới Bầu Cua chạy tại cổng ${PORT}`);
 });
