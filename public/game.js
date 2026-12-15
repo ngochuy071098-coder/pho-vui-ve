@@ -17,17 +17,18 @@ const FATE_LIST = [
 ];
 
 const VN_BILLS = [
-  { amount: 10000, label: '10.000₫', bg: 'from-amber-200 to-amber-400', text: 'text-amber-950', border: 'border-amber-600' },
-  { amount: 50000, label: '50.000₫', bg: 'from-pink-200 to-rose-400', text: 'text-rose-950', border: 'border-rose-600' },
-  { amount: 100000, label: '100.000₫', bg: 'from-emerald-200 to-emerald-400', text: 'text-emerald-950', border: 'border-emerald-600' },
-  { amount: 500000, label: '500.000₫', bg: 'from-sky-200 to-cyan-400', text: 'text-cyan-950', border: 'border-cyan-600' }
+  { amount: 250, label: '250₫', bg: 'from-stone-200 to-stone-400', text: 'text-stone-900', border: 'border-stone-500' },
+  { amount: 500, label: '500₫', bg: 'from-amber-100 to-amber-300', text: 'text-amber-950', border: 'border-amber-500' },
+  { amount: 1000, label: '1.000₫', bg: 'from-emerald-100 to-emerald-300', text: 'text-emerald-950', border: 'border-emerald-600' },
+  { amount: 5000, label: '5.000₫', bg: 'from-cyan-100 to-sky-300', text: 'text-sky-950', border: 'border-sky-600' },
+  { amount: 10000, label: '10.000₫', bg: 'from-amber-200 to-yellow-400', text: 'text-amber-950', border: 'border-amber-600' }
 ];
 
 const ICON_MAP = Object.fromEntries(ITEMS.map(i => [i.key, i.icon]));
 const LABEL_MAP = Object.fromEntries(ITEMS.map(i => [i.key, i.label]));
 
 let myId = null;
-let selectedChip = 10000;
+let selectedChip = 500;
 let latestState = null;
 
 function fmt(n) {
@@ -38,13 +39,14 @@ function renderBanknotesVisual() {
   const strip = document.getElementById('vnBanknotesStrip');
   if (!strip) return;
   strip.innerHTML = VN_BILLS.map(b => `
-    <div class="w-24 h-12 rounded-xl bg-gradient-to-br ${b.bg} ${b.text} border-2 ${b.border} shadow flex flex-col justify-between px-2 py-1 select-none">
-      <div class="flex items-center justify-between text-[9px] font-black opacity-80">
+    <button onclick="selectChip(${b.amount})" type="button"
+      class="w-20 h-11 rounded-xl bg-gradient-to-br ${b.bg} ${b.text} border-2 ${b.border} shadow flex flex-col justify-between px-2 py-1 select-none active:scale-95 transition">
+      <div class="flex items-center justify-between text-[8px] font-black opacity-80">
         <span>VNĐ</span>
         <span>🏦</span>
       </div>
-      <div class="text-center font-black text-xs tracking-tight">${b.label}</div>
-    </div>
+      <div class="text-center font-black text-[11px] tracking-tight">${b.label}</div>
+    </button>
   `).join('');
 }
 
@@ -87,6 +89,10 @@ function selectChip(amount) {
     btn.classList.toggle('ring-2', val === amount);
     btn.classList.toggle('ring-amber-400', val === amount);
   });
+}
+
+function toggleOpenMode() {
+  socket.emit('toggleOpenMode');
 }
 
 function selectGodCell(cellKey) {
@@ -207,6 +213,8 @@ function renderAll(state) {
   const hasGodBuff = Boolean(me && me.godBuffActive);
   const pendingList = state.pendingRefills || [];
   const maxBetPerCell = state.oddsConfig?.maxBetPerCell ?? 500000;
+  const mode = state.roundState?.mode || 'AUTO';
+  const isAuto = mode === 'AUTO';
   const isBetting = state.roundState.status === 'BETTING';
   const timerSec = state.roundState.timer ?? 15;
 
@@ -280,7 +288,7 @@ function renderAll(state) {
     claimBtn.classList.add('hidden');
   }
 
-  // Cửa hàng & túi đồ vật phẩm (dùng 1 lần trong thời gian đặt cược)
+  // Cửa hàng & túi đồ vật phẩm
   const otherPlayers = playerList.filter(p => p.id !== myId && !p.isDealer);
   const sealSelect = document.getElementById('sealTargetSelect');
   const prevSelectedTarget = sealSelect.value;
@@ -314,15 +322,21 @@ function renderAll(state) {
 
   document.getElementById('shopLockHint').textContent = isSealed
     ? '🔒 Bạn bị phong ấn nên bị khóa vật phẩm!'
-    : (!isBetting ? 'Chỉ được dùng vật phẩm trong thời gian đặt cược (15s)' : 'Đang trong 15s đặt cược — có thể dùng vật phẩm 1 lần');
+    : (!isBetting ? 'Chỉ được dùng vật phẩm trong thời gian đặt cược' : 'Đang nhận cược — có thể dùng vật phẩm 1 lần');
 
-  // Nút Theo cược tất cả
   document.getElementById('followAllBtn').disabled = !me || isDealer || !isBetting || isSealed;
 
   // Bảng điều khiển Admin Nhà Cái
   const dealerPanel = document.getElementById('dealerPanel');
   if (isDealer) {
     dealerPanel.classList.remove('hidden');
+
+    const modeBtn = document.getElementById('toggleModeBtn');
+    modeBtn.textContent = isAuto ? 'Chế độ: AUTO (Bấm để đổi Thủ công)' : 'Chế độ: THỦ CÔNG (Bấm để đổi Auto)';
+    modeBtn.className = isAuto
+      ? 'px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-black text-xs shadow'
+      : 'px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-stone-950 font-black text-xs shadow';
+
     const maxInp = document.getElementById('maxBetInput');
     if (document.activeElement !== maxInp) {
       maxInp.value = maxBetPerCell;
@@ -351,26 +365,38 @@ function renderAll(state) {
     dealerPanel.classList.add('hidden');
   }
 
-  // Đồng hồ 15s đặt cược / 15s mở bát chuẩn bị ván sau
+  // Đồng hồ / trạng thái AUTO hoặc THỦ CÔNG
   const timerBadge = document.getElementById('roundTimerBadge');
-  if (isBetting) {
-    timerBadge.textContent = `⏳ Đặt cược: ${timerSec}s`;
-    timerBadge.className = 'text-xs font-black px-3 py-0.5 rounded-full bg-emerald-600 text-white';
+  if (isAuto) {
+    if (isBetting) {
+      timerBadge.textContent = `AUTO • Đặt cược: ${timerSec}s`;
+      timerBadge.className = 'text-xs font-black px-3 py-0.5 rounded-full bg-emerald-600 text-white';
+    } else {
+      timerBadge.textContent = `AUTO • Mở bát / Ván sau: ${timerSec}s`;
+      timerBadge.className = 'text-xs font-black px-3 py-0.5 rounded-full bg-amber-500 text-stone-950';
+    }
   } else {
-    timerBadge.textContent = `🥣 Mở bát & chuẩn bị ván sau: ${timerSec}s`;
-    timerBadge.className = 'text-xs font-black px-3 py-0.5 rounded-full bg-amber-500 text-stone-950';
+    timerBadge.textContent = isBetting
+      ? 'THỦ CÔNG • Đang nhận cược (Chờ Admin mở bát)'
+      : 'THỦ CÔNG • Đã mở bát (Chờ Admin mở ván mới)';
+    timerBadge.className = isBetting
+      ? 'text-xs font-black px-3 py-0.5 rounded-full bg-sky-600 text-white'
+      : 'text-xs font-black px-3 py-0.5 rounded-full bg-rose-600 text-white';
   }
 
   document.getElementById('currentOddsInfo').textContent =
-    `Hệ số thắng: ${state.oddsConfig.payoutMultiplier}x • Cược tối đa/ô: ${fmt(maxBetPerCell)} xu • Mốc Thần bài: 1.000.000 xu`;
+    `Chế độ: ${isAuto ? 'AUTO' : 'THỦ CÔNG'} • Hệ số thắng: ${state.oddsConfig.payoutMultiplier}x • Cược tối đa/ô: ${fmt(maxBetPerCell)} xu • Mốc Thần bài: 1.000.000 xu`;
 
-  // Hình ảnh xúc xắc / bát mở
   renderDiceVisual(state.roundState.lastDice, isBetting);
   const diceCaption = document.getElementById('diceCaption');
   if (isBetting) {
-    diceCaption.textContent = `Thời gian đặt cược còn ${timerSec}s — Buff/Debuff được ẩn cho tới khi mở bát`;
+    diceCaption.textContent = isAuto
+      ? `Chế độ AUTO — Đang nhận cược (${timerSec}s) • Buff/Debuff ẩn tới khi mở bát`
+      : 'Chế độ THỦ CÔNG — Đang nhận cược • Buff/Debuff ẩn tới khi mở bát';
   } else {
-    diceCaption.textContent = `Đã mở bát! Chuẩn bị ván sau trong ${timerSec}s`;
+    diceCaption.textContent = isAuto
+      ? `Chế độ AUTO — Đã mở bát • Chuẩn bị ván sau (${timerSec}s)`
+      : 'Chế độ THỦ CÔNG — Đã mở bát • Chờ Admin bấm "VÁN MỚI"';
   }
 
   // Tổng kết thắng thua ván vừa mở
