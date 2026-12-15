@@ -47,8 +47,16 @@ function clearMyBets() {
   socket.emit('clearMyBets');
 }
 
-function refillCoins() {
-  socket.emit('refillCoins');
+function requestRefill() {
+  socket.emit('requestRefill');
+}
+
+function resolveRefill(targetId, approved) {
+  socket.emit('resolveRefill', { targetId, approved });
+}
+
+function toggleLuckyCharm(targetId) {
+  socket.emit('toggleLuckyCharm', targetId);
 }
 
 function claimDealer() {
@@ -93,14 +101,26 @@ function renderAll(state) {
   const playerList = Object.values(playersMap);
   const me = myId ? playersMap[myId] : null;
   const isDealer = Boolean(me && me.isDealer);
+  const pendingList = state.pendingRefills || [];
 
   // Header
   if (me) {
-    document.getElementById('myRoleBadge').textContent = isDealer ? `👑 Nhà cái: ${me.name}` : `🙋 ${me.name}`;
+    document.getElementById('myRoleBadge').textContent = isDealer ? `👑 Admin Cái: ${me.name}` : `🙋 ${me.name}`;
     document.getElementById('myRoleBadge').className = isDealer
       ? 'text-xs font-black px-2.5 py-1 rounded-full bg-amber-500 text-stone-950'
       : 'text-xs font-black px-2.5 py-1 rounded-full bg-stone-800 text-stone-200';
     document.getElementById('myCoinsText').textContent = `${fmt(me.coins)} xu`;
+  }
+
+  const refillBtn = document.getElementById('refillBtn');
+  const refillStatusText = document.getElementById('refillStatusText');
+  if (isDealer) {
+    refillBtn.textContent = '+10K xu';
+    refillStatusText.textContent = '';
+  } else {
+    refillBtn.textContent = 'Xin +10K xu';
+    const waitingMe = pendingList.some(r => r.id === myId);
+    refillStatusText.textContent = waitingMe ? 'Đang chờ Admin duyệt...' : '';
   }
 
   const claimBtn = document.getElementById('claimDealerBtn');
@@ -110,7 +130,7 @@ function renderAll(state) {
     claimBtn.classList.add('hidden');
   }
 
-  // Bảng điều khiển nhà cái
+  // Bảng điều khiển Admin Nhà Cái
   const dealerPanel = document.getElementById('dealerPanel');
   if (isDealer) {
     dealerPanel.classList.remove('hidden');
@@ -119,6 +139,21 @@ function renderAll(state) {
       multInp.value = state.oddsConfig.payoutMultiplier;
     }
     buildWeightInputs(state.oddsConfig.weights || {});
+
+    const pendingBox = document.getElementById('pendingRefillsList');
+    if (pendingList.length === 0) {
+      pendingBox.innerHTML = '<span class="text-stone-400">Không có yêu cầu nào đang chờ.</span>';
+    } else {
+      pendingBox.innerHTML = pendingList.map(req => `
+        <div class="flex items-center justify-between bg-stone-800 px-3 py-1.5 rounded-lg border border-amber-500/30">
+          <span><b>${req.name}</b> xin nạp <b>+${fmt(req.amount)} xu</b></span>
+          <div class="flex gap-1.5">
+            <button onclick="resolveRefill('${req.id}', true)" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold">Duyệt</button>
+            <button onclick="resolveRefill('${req.id}', false)" class="px-2.5 py-1 rounded bg-rose-700 hover:bg-rose-600 text-white font-bold">Từ chối</button>
+          </div>
+        </div>
+      `).join('');
+    }
   } else {
     dealerPanel.classList.add('hidden');
   }
@@ -132,7 +167,7 @@ function renderAll(state) {
     : 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-600 text-white';
 
   document.getElementById('currentOddsInfo').textContent =
-    `Hệ số trả thưởng thắng: ${state.oddsConfig.payoutMultiplier}x`;
+    `Hệ số thắng hiện tại: ${state.oddsConfig.payoutMultiplier}x • Bùa may mắn tự động x2 tỉ lệ đậu`;
 
   // Xúc xắc
   const diceRow = document.getElementById('diceRow');
@@ -140,13 +175,13 @@ function renderAll(state) {
   if (isBetting) {
     diceRow.textContent = '🥣 🥣 🥣';
     diceCaption.textContent = isDealer
-      ? 'Chờ người chơi đặt tiền rồi bấm "XỔ / MỞ BÁT"'
+      ? 'Có thể buff 🍀 Bùa x2 cho người chơi, chờ đặt cược rồi bấm "XỔ / MỞ BÁT"'
       : 'Chọn ô linh vật để đặt cược!';
   } else {
     diceRow.textContent = (state.roundState.lastDice || []).map(k => ICON_MAP[k] || '🎲').join(' ');
     diceCaption.textContent = isDealer
       ? 'Đã xổ xong! Bấm "VÁN MỚI" để nhận cược tiếp'
-      : 'Kết quả ván này! Chờ nhà cái mở ván mới';
+      : 'Kết quả ván này! Chờ Admin mở ván mới';
   }
 
   // Tổng kết thắng thua ván vừa mở
@@ -154,13 +189,14 @@ function renderAll(state) {
   if (!isBetting && state.roundState.lastRoundSummary && state.roundState.lastRoundSummary.length > 0) {
     summaryBox.innerHTML = state.roundState.lastRoundSummary.map(s => {
       const sign = s.net >= 0 ? '+' : '';
-      return `<div><b>${s.name}</b>: cược ${fmt(s.totalBet)} → lãi/lỗ <b class="${s.net >= 0 ? 'text-amber-300' : 'text-rose-400'}">${sign}${fmt(s.net)} xu</b></div>`;
+      const charmTag = s.hadCharm ? ' <span class="text-emerald-400 font-bold">[🍀 Bùa x2]</span>' : '';
+      return `<div><b>${s.name}</b>${charmTag}: cược ${fmt(s.totalBet)} → lãi/lỗ <b class="${s.net >= 0 ? 'text-amber-300' : 'text-rose-400'}">${sign}${fmt(s.net)} xu</b></div>`;
     }).join('');
   } else {
     summaryBox.innerHTML = '';
   }
 
-  // Danh sách người chơi trên bàn (nhìn thấy nhau)
+  // Danh sách người chơi trên bàn + nút buff bùa x2 cho Admin
   document.getElementById('playerCount').textContent = playerList.length;
   const playersBox = document.getElementById('playersOnTable');
   if (playerList.length === 0) {
@@ -171,18 +207,37 @@ function renderAll(state) {
         .filter(i => (p.bets?.[i.key] || 0) > 0)
         .map(i => `${i.icon} ${fmt(p.bets[i.key])}`)
         .join(', ');
+
+      const charmBadge = p.luckyCharm
+        ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-[10px] font-black">🍀 BÙA x2</span>'
+        : '';
+
+      const buffBtn = (isDealer && !p.isDealer && isBetting)
+        ? `<button onclick="toggleLuckyCharm('${p.id}')" class="mt-1 px-2 py-0.5 rounded-lg text-[10px] font-black ${
+            p.luckyCharm
+              ? 'bg-emerald-500 text-stone-950'
+              : 'bg-stone-700 hover:bg-emerald-700 text-emerald-200'
+          }">${p.luckyCharm ? '✓ Đang buff x2' : '+ Buff Bùa x2'}</button>`
+        : '';
+
       return `
-        <div class="flex items-center justify-between bg-stone-800/90 border ${p.id === myId ? 'border-amber-400/70' : 'border-stone-700'} rounded-xl px-3 py-2">
+        <div class="flex items-center justify-between gap-2 bg-stone-800/90 border ${
+          p.luckyCharm ? 'border-emerald-400' : (p.id === myId ? 'border-amber-400/70' : 'border-stone-700')
+        } rounded-xl px-3 py-2">
           <div>
             <div class="font-bold text-white">
               ${p.isDealer ? '👑 ' : '🙋 '}${p.name}
               ${p.id === myId ? '<span class="text-[10px] text-amber-300">(Bạn)</span>' : ''}
+              ${charmBadge}
             </div>
             <div class="text-[11px] text-amber-200/90 mt-0.5">
               ${activeBets ? 'Đặt: ' + activeBets : 'Chưa đặt cược'}
             </div>
           </div>
-          <div class="text-right font-black text-amber-300">${fmt(p.coins)} xu</div>
+          <div class="text-right flex flex-col items-end">
+            <div class="font-black text-amber-300">${fmt(p.coins)} xu</div>
+            ${buffBtn}
+          </div>
         </div>
       `;
     }).join('');
@@ -195,7 +250,7 @@ function renderAll(state) {
     const totalBet = playerList.reduce((sum, p) => sum + (p.bets?.[item.key] || 0), 0);
     const betters = playerList
       .filter(p => (p.bets?.[item.key] || 0) > 0)
-      .map(p => `${p.name}: ${fmt(p.bets[item.key])}`);
+      .map(p => `${p.name}${p.luckyCharm ? '🍀' : ''}: ${fmt(p.bets[item.key])}`);
 
     return `
       <button onclick="placeBet('${item.key}')" ${!isBetting || isDealer ? 'disabled' : ''}
