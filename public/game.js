@@ -4,14 +4,13 @@ let myId = null;
 let latestState = null;
 let hasEntered = false;
 
-// Tọa độ 6 ngọn núi xếp hình vòng cung quanh Đài Phi Thăng trung tâm (y hệt bức ảnh bạn gửi)
 const MOUNTAIN_3D_POS = [
-  [-9.5, 2.2, -3.5],  // Núi 1: Phàm Phẩm
-  [-6.2, 3.0, -7.2],  // Núi 2: Hoàng Phẩm
-  [-2.2, 3.8, -9.2],  // Núi 3: Huyền Phẩm
-  [2.2, 3.8, -9.2],   // Núi 4: Địa Phẩm
-  [6.2, 3.0, -7.2],   // Núi 5: Thiên Phẩm
-  [9.5, 2.2, -3.5]    // Núi 6: Thánh Phẩm
+  [-9.5, 2.2, -3.5],
+  [-6.2, 3.0, -7.2],
+  [-2.2, 3.8, -9.2],
+  [2.2, 3.8, -9.2],
+  [6.2, 3.0, -7.2],
+  [9.5, 2.2, -3.5]
 ];
 
 function fmt(n) {
@@ -48,6 +47,10 @@ function castArtifactPk(slotIdx) {
   const targetId = document.getElementById('pkTargetSelect')?.value;
   if (targetId) socket.emit('castArtifactPk', { slotIdx, targetId });
 }
+function castTechniqueSkill(slotIdx) {
+  const targetId = document.getElementById('pkTargetSelect')?.value || null;
+  socket.emit('castTechniqueSkill', { slotIdx, targetId });
+}
 function triggerAscension() { socket.emit('triggerAscension'); }
 function buyPickaxe(pickId) { socket.emit('buyPickaxe', pickId); }
 function buyOutfit(outfitId) { socket.emit('buyOutfit', outfitId); }
@@ -70,7 +73,6 @@ function renderAll(state) {
   const outfits = catalog.outfits || [];
   const activeDrops = state.activeDrops || [];
 
-  // Banner
   const bannerOverlay = document.getElementById('skillBannerOverlay');
   const bannerBox = document.getElementById('skillBannerBox');
   if (state.skillEffectBanner) {
@@ -80,7 +82,6 @@ function renderAll(state) {
     bannerOverlay?.classList.add('hidden');
   }
 
-  // Death modal
   const deathModal = document.getElementById('deathModal');
   if (me && me.isDead) deathModal?.classList.remove('hidden');
   else deathModal?.classList.add('hidden');
@@ -106,7 +107,6 @@ function renderAll(state) {
       digBtn.disabled = Boolean(me.isDead || me.isAscensionTribulation || activeDrops.some(d => d.ownerId === me.id));
     }
 
-    // 4 Ô trang bị (2 Công pháp + 2 Pháp bảo)
     [0, 1].forEach(slotIdx => {
       const sel = document.getElementById(`techSlot${slotIdx}`);
       if (sel) {
@@ -128,7 +128,6 @@ function renderAll(state) {
     });
   }
 
-  // Vật phẩm vừa đào đang lơ lửng (Đoạt bảo)
   const dropsOverlay = document.getElementById('activeDropsOverlay');
   if (dropsOverlay) {
     dropsOverlay.innerHTML = activeDrops.map(d => {
@@ -145,7 +144,6 @@ function renderAll(state) {
     }).join('');
   }
 
-  // Mục tiêu PK
   const pkSel = document.getElementById('pkTargetSelect');
   const others = playerList.filter(p => p.id !== myId);
   if (pkSel) {
@@ -156,7 +154,6 @@ function renderAll(state) {
     if (prev && others.some(x => x.id === prev)) pkSel.value = prev;
   }
 
-  // 6 Đỉnh núi động phủ
   document.getElementById('mountainsGrid').innerHTML = mountains.map(m => {
     const holder = playerList.find(p => p.mountainId === m.id);
     const isMine = holder && holder.id === myId;
@@ -169,7 +166,6 @@ function renderAll(state) {
     `;
   }).join('');
 
-  // Shop Cuốc Đào Bảo
   document.getElementById('pickaxesGrid').innerHTML = pickaxes.map(pk => {
     const owned = me?.ownedPickaxes?.includes(pk.id);
     const equipped = me?.pickaxeId === pk.id;
@@ -187,7 +183,6 @@ function renderAll(state) {
     `;
   }).join('');
 
-  // Gói Trang Phục
   document.getElementById('outfitsGrid').innerHTML = outfits.map(o => {
     const owned = me?.ownedOutfits?.includes(o.id);
     const equipped = me?.outfitId === o.id;
@@ -205,7 +200,6 @@ function renderAll(state) {
     `;
   }).join('');
 
-  // Admin panel
   const adminPanel = document.getElementById('adminPanel');
   if (me && me.isAdmin && adminPanel) {
     adminPanel.classList.remove('hidden');
@@ -217,12 +211,10 @@ function renderAll(state) {
     }
   }
 
-  // Logs
   document.getElementById('worldLogsBox').innerHTML = (state.worldLogs || [])
     .map(l => `<div class="bg-slate-950/70 px-2.5 py-1.5 rounded-lg border border-slate-800">${escapeHtml(l.text)}</div>`)
     .join('');
 
-  // Bảng 40 Công Pháp & 40 Pháp Bảo
   document.getElementById('allTechsCatalog').innerHTML = techniques.map(t => {
     const has = me?.ownedTechs?.includes(t.id);
     return `<div class="px-2 py-1.5 rounded-lg border ${has ? 'bg-emerald-950/40 border-emerald-500/50 text-emerald-200' : 'bg-slate-950/60 border-slate-800 text-slate-400'}">
@@ -239,7 +231,6 @@ function renderAll(state) {
   }).join('');
 }
 
-// KHỞI TẠO CẢNH 3D: 6 NGỌN NÚI + MÂY TIÊN KHÍ + GỐC LINH THỤ + ĐÀI PHI THĂNG TRUNG TÂM
 async function initImmortalMountain3D() {
   const container = document.getElementById('pond3dContainer');
   if (!container) return;
@@ -275,7 +266,6 @@ async function initImmortalMountain3D() {
     sun.position.set(10, 25, 14);
     scene.add(sun);
 
-    // Biển mây dưới chân núi
     const cloudSea = new THREE.Mesh(
       new THREE.CircleGeometry(32, 48),
       new THREE.MeshStandardMaterial({ color: '#1e3a8a', roughness: 0.9 })
@@ -284,7 +274,6 @@ async function initImmortalMountain3D() {
     cloudSea.position.y = -1.5;
     scene.add(cloudSea);
 
-    // ĐÀI PHI THĂNG TRUNG TÂM (Quảng trường trận đồ vàng rực)
     const plaza = new THREE.Mesh(
       new THREE.CylinderGeometry(4.6, 5.4, 0.7, 48),
       new THREE.MeshStandardMaterial({ color: '#1e1b4b', emissive: '#78350f', emissiveIntensity: 0.4 })
@@ -307,20 +296,61 @@ async function initImmortalMountain3D() {
     centralBeam.position.set(0, 11, 2.5);
     scene.add(centralBeam);
 
-    // Dựng 6 Ngọn Núi + Đám Mây Tiên Khí + Gốc Cây Linh Thụ trên đỉnh
+    const OUTFIT_COLORS = {
+      o1: 0x0f766e,
+      o2: 0xf8fafc,
+      o3: 0x1e293b,
+      o4: 0x15803d,
+      o5: 0x7e22ce,
+      o6: 0x991b1b,
+      o7: 0x1d4ed8,
+      o8: 0xe11d48,
+      o9: 0xb45309
+    };
+
+    function createLabelSprite(text, bgColor = 'rgba(15,23,42,0.85)', textColor = '#fef08a') {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 64;
+      const g = c.getContext('2d');
+      g.fillStyle = bgColor;
+      g.beginPath();
+      g.roundRect(8, 10, 240, 44, 12);
+      g.fill();
+      g.strokeStyle = textColor;
+      g.lineWidth = 2;
+      g.stroke();
+      g.fillStyle = textColor;
+      g.font = 'bold 20px sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(text, 128, 33);
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(3.4, 0.85, 1);
+      return sp;
+    }
+
     const mntColors = ['#22c55e', '#38bdf8', '#c084fc', '#f97316', '#e0f2fe', '#facc15'];
+    const mntLabels = ['Phàm Phẩm', 'Hoàng Phẩm', 'Huyền Phẩm', 'Địa Phẩm', 'Thiên Phẩm', 'Thánh Phẩm'];
     const cloudGroups = [];
 
     MOUNTAIN_3D_POS.forEach(([mx, my, mz], idx) => {
-      // Thân núi đá
       const peak = new THREE.Mesh(
-        new THREE.ConeGeometry(2.6, my + 2.5, 7),
-        new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.85 })
+        new THREE.ConeGeometry(2.8, my + 3.0, 8),
+        new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.82 })
       );
       peak.position.set(mx, (my - 1.5) * 0.5, mz);
       scene.add(peak);
 
-      // Đám mây đặt trên đỉnh núi (Động phủ)
+      const grotto = new THREE.Mesh(
+        new THREE.BoxGeometry(0.9, 1.0, 0.4),
+        new THREE.MeshStandardMaterial({ color: '#0f172a', emissive: mntColors[idx], emissiveIntensity: 0.45 })
+      );
+      grotto.position.set(mx + 0.75, my * 0.45, mz + 1.15);
+      scene.add(grotto);
+
       const cloudGrp = new THREE.Group();
       const cloudMat = new THREE.MeshStandardMaterial({
         color: '#f8fafc',
@@ -328,9 +358,9 @@ async function initImmortalMountain3D() {
         emissiveIntensity: 0.35,
         roughness: 0.4
       });
-      for (let c = 0; c < 5; c++) {
+      for (let c = 0; c < 6; c++) {
         const puff = new THREE.Mesh(new THREE.SphereGeometry(0.75 + (c % 2) * 0.25, 16, 16), cloudMat);
-        puff.position.set(Math.cos(c * 1.25) * 0.9, 0, Math.sin(c * 1.25) * 0.9);
+        puff.position.set(Math.cos(c * 1.05) * 0.95, 0, Math.sin(c * 1.05) * 0.95);
         puff.scale.y = 0.55;
         cloudGrp.add(puff);
       }
@@ -338,34 +368,35 @@ async function initImmortalMountain3D() {
       scene.add(cloudGrp);
       cloudGroups.push(cloudGrp);
 
-      // Gốc cây Linh Thụ trên đám mây đỉnh núi
       const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.14, 0.24, 1.3, 8),
+        new THREE.CylinderGeometry(0.15, 0.26, 1.35, 8),
         new THREE.MeshStandardMaterial({ color: '#78350f' })
       );
-      trunk.position.set(mx - 0.6, my + 0.9, mz - 0.4);
+      trunk.position.set(mx - 0.65, my + 0.95, mz - 0.45);
       scene.add(trunk);
 
       const foliage = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(0.75),
-        new THREE.MeshStandardMaterial({ color: mntColors[idx], emissive: mntColors[idx], emissiveIntensity: 0.25 })
+        new THREE.DodecahedronGeometry(0.8),
+        new THREE.MeshStandardMaterial({ color: mntColors[idx], emissive: mntColors[idx], emissiveIntensity: 0.3 })
       );
-      foliage.position.set(mx - 0.6, my + 1.65, mz - 0.4);
+      foliage.position.set(mx - 0.65, my + 1.75, mz - 0.45);
       scene.add(foliage);
+
+      const lbl = createLabelSprite(`☁️ ${mntLabels[idx]}`, 'rgba(15,23,42,0.85)', mntColors[idx]);
+      lbl.position.set(mx, my + 2.95, mz);
+      scene.add(lbl);
     });
 
-    // Avatar 3D cho 6 người chơi ngồi khoanh chân dưới gốc cây (kèm vòng hộ thể như ảnh 2)
     const playerMeshes = new Map();
     function getOrCreateCultivator3D(p) {
       if (playerMeshes.has(p.id)) return playerMeshes.get(p.id);
       const grp = new THREE.Group();
 
-      const robe = new THREE.Mesh(
-        new THREE.ConeGeometry(0.45, 0.95, 16),
-        new THREE.MeshStandardMaterial({ color: '#38bdf8' })
-      );
+      const robeMat = new THREE.MeshStandardMaterial({ color: OUTFIT_COLORS[p.outfitId] || 0x38bdf8 });
+      const robe = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.95, 16), robeMat);
       robe.position.y = 0.5;
       grp.add(robe);
+      grp.userData.robeMat = robeMat;
 
       const head = new THREE.Mesh(
         new THREE.SphereGeometry(0.28, 16, 16),
@@ -374,7 +405,6 @@ async function initImmortalMountain3D() {
       head.position.y = 1.15;
       grp.add(head);
 
-      // Vòng linh khí hộ thể xoay quanh nhân vật (giống ảnh 2)
       const auraShield = new THREE.Mesh(
         new THREE.TorusGeometry(0.75, 0.03, 8, 32),
         new THREE.MeshBasicMaterial({ color: '#38bdf8' })
@@ -383,6 +413,11 @@ async function initImmortalMountain3D() {
       auraShield.rotation.x = Math.PI / 3;
       grp.add(auraShield);
       grp.userData.auraShield = auraShield;
+
+      const nameSprite = createLabelSprite(`${p.name} • C${p.level}`, 'rgba(2,6,23,0.8)', '#38bdf8');
+      nameSprite.position.set(0, 1.95, 0);
+      nameSprite.scale.set(2.4, 0.6, 1);
+      grp.add(nameSprite);
 
       scene.add(grp);
       playerMeshes.set(p.id, grp);
@@ -418,6 +453,9 @@ async function initImmortalMountain3D() {
       let anyAsc = false;
       for (const p of Object.values(playersMap)) {
         const grp = getOrCreateCultivator3D(p);
+        if (grp.userData.robeMat) {
+          grp.userData.robeMat.color.setHex(OUTFIT_COLORS[p.outfitId] || 0x38bdf8);
+        }
         if (grp.userData.auraShield) {
           grp.userData.auraShield.rotation.z = t * 2.5;
           grp.userData.auraShield.rotation.y = t * 1.5;
@@ -463,14 +501,12 @@ async function initImmortalMountain3D() {
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, cw, ch);
 
-      // Đài Phi Thăng trung tâm
       ctx.strokeStyle = '#facc15';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.ellipse(cw * 0.5, ch * 0.68, 95, 32, 0, 0, Math.PI * 2);
       ctx.stroke();
 
-      // 6 đỉnh núi vòng cung phía trên
       const colors = ['#22c55e', '#38bdf8', '#c084fc', '#f97316', '#e0f2fe', '#facc15'];
       for (let i = 0; i < 6; i++) {
         const mx = cw * (0.14 + i * 0.144);
@@ -483,14 +519,12 @@ async function initImmortalMountain3D() {
         ctx.closePath();
         ctx.fill();
 
-        // Đám mây trên đỉnh núi
         ctx.fillStyle = colors[i];
         ctx.beginPath();
         ctx.ellipse(mx, my, 24, 9, 0, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Hiển thị tên người chơi đang online
       const plist = Object.values(latestState?.players || {});
       plist.forEach((p, idx) => {
         const px = cw * (0.14 + ((p.mountainId ?? idx) % 6) * 0.144);
