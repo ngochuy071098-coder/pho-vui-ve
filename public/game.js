@@ -1,298 +1,217 @@
 const socket = io();
-let myId = null;
-let allPlayers = {};
-let selectedChip = 100;
 
-const ICONS = { nai: '🦌', bau: '🍐', ga: '🐓', ca: '🐟', cua: '🦀', tom: '🦐' };
-
-// 1. TẠO NHÂN VẬT
-function enterTown() {
-  const name = document.getElementById('playerName').value.trim() || 'Dân Chơi';
-  const hairColor = document.getElementById('hairColor').value;
-  const outfitColor = document.getElementById('outfitColor').value;
-  const accessory = document.getElementById('accessory').value;
-
-  socket.emit('joinGame', { name, hairColor, outfitColor, accessory });
-  document.getElementById('avatarScreen').classList.add('hidden');
-}
-
-socket.on('initSelf', (me) => {
-  myId = me.id;
-  document.getElementById('hudName').textContent = `${me.accessory} ${me.name}`;
-  updateCoinHUD(me.coins);
-});
-
-socket.on('updateCoins', updateCoinHUD);
-function updateCoinHUD(coins) {
-  document.getElementById('hudCoins').textContent = coins.toLocaleString('vi-VN') + ' xu';
-}
-
-socket.on('updatePlayers', (players) => {
-  allPlayers = players;
-  if (myId && players[myId]) updateCoinHUD(players[myId].coins);
-});
-
-// 2. CHUYỂN TAB MINI-GAME
-function switchTab(tab) {
-  ['town', 'baucua', 'fishing', 'chess'].forEach(t => {
-    const el = document.getElementById('tab-' + t);
-    el.classList.add('hidden');
-    el.classList.remove('flex');
-  });
-  const active = document.getElementById('tab-' + tab);
-  active.classList.remove('hidden');
-  active.classList.add('flex');
-}
-
-// 3. VẼ KHU PHỐ 2D TRÊN CANVAS
-const canvas = document.getElementById('townCanvas');
-const ctx = canvas.getContext('2d');
-
-canvas.addEventListener('pointerdown', (e) => {
-  const rect = canvas.getBoundingClientRect();
-  const scaleX = canvas.width / rect.width;
-  const scaleY = canvas.height / rect.height;
-  const x = (e.clientX - rect.left) * scaleX;
-  const y = (e.clientY - rect.top) * scaleY;
-  socket.emit('move', { x, y });
-});
-
-function sendChat() {
-  const input = document.getElementById('chatInput');
-  if (!input.value.trim()) return;
-  socket.emit('chat', input.value.trim());
-  input.value = '';
-}
-
-function drawTown() {
-  // Nền trời & các cửa tiệm
-  ctx.fillStyle = '#bae6fd';
-  ctx.fillRect(0, 0, 800, 210);
-
-  // Tiệm Thời Trang / Sới Bầu Cua
-  ctx.fillStyle = '#f472b6';
-  ctx.fillRect(60, 40, 240, 170);
-  ctx.fillStyle = '#be185d';
-  ctx.fillRect(75, 55, 210, 36);
-  ctx.fillStyle = '#fff';
-  ctx.font = 'bold 16px sans-serif';
-  ctx.fillText('🎲 SỚI BẦU CUA', 110, 79);
-
-  // Hồ Câu Cá
-  ctx.fillStyle = '#38bdf8';
-  ctx.fillRect(340, 70, 200, 140);
-  ctx.fillStyle = '#0369a1';
-  ctx.fillRect(355, 85, 170, 34);
-  ctx.fillStyle = '#fff';
-  ctx.fillText('🎣 HỒ CÂU CÁ', 385, 108);
-
-  // Kỳ Đài Cờ Tướng
-  ctx.fillStyle = '#fbbf24';
-  ctx.fillRect(575, 50, 180, 160);
-  ctx.fillStyle = '#92400e';
-  ctx.fillRect(590, 65, 150, 34);
-  ctx.fillStyle = '#fff';
-  ctx.fillText('♟️ KỲ ĐÀI CỜ', 612, 88);
-
-  // Vỉa hè lát gạch
-  ctx.fillStyle = '#fef3c7';
-  ctx.fillRect(0, 210, 800, 170);
-  ctx.strokeStyle = '#fde68a';
-  for (let gx = 0; gx < 800; gx += 50) {
-    ctx.beginPath(); ctx.moveTo(gx, 210); ctx.lineTo(gx, 380); ctx.stroke();
-  }
-
-  // Vẽ từng người chơi
-  Object.values(allPlayers).forEach(p => {
-    // Bóng dưới chân
-    ctx.fillStyle = 'rgba(0,0,0,0.18)';
-    ctx.beginPath();
-    ctx.ellipse(p.x, p.y + 34, 18, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Thân áo
-    ctx.fillStyle = p.outfitColor;
-    ctx.beginPath();
-    ctx.roundRect(p.x - 14, p.y + 4, 28, 26, 8);
-    ctx.fill();
-
-    // Đầu & Tóc
-    ctx.fillStyle = '#fde68a';
-    ctx.beginPath();
-    ctx.arc(p.x, p.y - 10, 16, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = p.hairColor;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y - 15, 16, Math.PI, Math.PI * 2);
-    ctx.fill();
-
-    // Phụ kiện trên đầu
-    ctx.font = '18px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(p.accessory, p.x, p.y - 28);
-
-    // Bảng tên
-    ctx.fillStyle = 'rgba(0,0,0,0.65)';
-    ctx.beginPath();
-    ctx.roundRect(p.x - 42, p.y - 54, 84, 18, 9);
-    ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 11px sans-serif';
-    ctx.fillText(p.name, p.x, p.y - 41);
-
-    // Bong bóng chat (hiện 5 giây)
-    if (p.chat && Date.now() - p.chatTime < 5000) {
-      ctx.fillStyle = '#fff';
-      ctx.beginPath();
-      ctx.roundRect(p.x - 65, p.y - 82, 130, 22, 10);
-      ctx.fill();
-      ctx.fillStyle = '#111827';
-      ctx.font = '11px sans-serif';
-      ctx.fillText(p.chat, p.x, p.y - 67);
-    }
-  });
-
-  requestAnimationFrame(drawTown);
-}
-drawTown();
-
-// 4. LOGIC BẦU CUA
-function selectChip(val) {
-  selectedChip = val;
-  document.querySelectorAll('.chip-btn').forEach(btn => {
-    btn.classList.toggle('ring-2', Number(btn.textContent.replace('K', '000')) === val);
-    btn.classList.toggle('ring-white', Number(btn.textContent.replace('K', '000')) === val);
-  });
-}
-
-function betItem(item) {
-  socket.emit('placeBet', { item, amount: selectedChip });
-}
-
-socket.on('betSuccess', (myBets) => {
-  for (const [k, v] of Object.entries(myBets)) {
-    const badge = document.getElementById('bet-' + k);
-    if (badge) {
-      badge.textContent = v >= 1000 ? (v / 1000) + 'K' : v;
-      badge.classList.remove('hidden');
-    }
-  }
-});
-
-socket.on('bauCuaTick', (state) => {
-  document.getElementById('bcTimer').textContent = state.timer + 's';
-  if (state.phase === 'BETTING') {
-    document.getElementById('bcDiceDisplay').textContent = '🥣 Đang lắc bát...';
-    document.getElementById('bcStatusText').textContent = 'Chọn phỉnh và đặt cửa bên dưới!';
-    if (state.timer === 15) {
-      Object.keys(ICONS).forEach(k => document.getElementById('bet-' + k).classList.add('hidden'));
-    }
-  } else {
-    document.getElementById('bcDiceDisplay').textContent = state.lastResult.map(i => ICONS[i]).join(' ');
-    document.getElementById('bcStatusText').textContent = 'Mở bát!';
-  }
-
-  document.getElementById('bcHistory').innerHTML = state.history
-    .map(h => `<span class="bg-emerald-800 px-1.5 py-0.5 rounded">${h.map(x => ICONS[x]).join('')}</span>`)
-    .join('');
-});
-
-socket.on('bauCuaPayout', ({ winTotal, coins }) => {
-  updateCoinHUD(coins);
-  if (winTotal > 0) {
-    document.getElementById('bcStatusText').textContent = `🎉 Bạn thắng +${winTotal.toLocaleString('vi-VN')} xu!`;
-  }
-});
-
-// 5. LOGIC CÂU CÁ
-function castRod() {
-  const btn = document.getElementById('fishBtn');
-  btn.disabled = true;
-  document.getElementById('fishIcon').textContent = '🎣';
-  document.getElementById('fishMsg').textContent = 'Phao đang nhấp nháy...';
-  setTimeout(() => {
-    socket.emit('fishCatch');
-    btn.disabled = false;
-  }, 1200);
-}
-
-socket.on('fishResult', ({ caught, coins }) => {
-  updateCoinHUD(coins);
-  document.getElementById('fishIcon').textContent = caught.icon;
-  document.getElementById('fishMsg').textContent = `Câu được ${caught.name} (+${caught.price.toLocaleString('vi-VN')} xu)!`;
-});
-
-// 6. LOGIC CỜ TƯỚNG ĐƠN GIẢN ĐỒNG BỘ 2 NGƯỜI
-const INIT_BOARD = [
-  ['車','馬','象','士','將','士','象','馬','車'],
-  ['','','','','','','','',''],
-  ['','砲','','','','','','砲',''],
-  ['卒','','卒','','卒','','卒','','卒'],
-  ['','','','','','','','',''],
-  ['','','','','','','','',''],
-  ['兵','','兵','','兵','','兵','','兵'],
-  ['','炮','','','','','','炮',''],
-  ['','','','','','','','',''],
-  ['俥','傌','相','仕','帥','仕','相','傌','俥']
+const ITEMS = [
+  { key: 'nai', label: 'NAI', icon: '🦌' },
+  { key: 'bau', label: 'BẦU', icon: '🍐' },
+  { key: 'ga', label: 'GÀ', icon: '🐓' },
+  { key: 'ca', label: 'CÁ', icon: '🐟' },
+  { key: 'cua', label: 'CUA', icon: '🦀' },
+  { key: 'tom', label: 'TÔM', icon: '🦐' }
 ];
-let boardState = JSON.parse(JSON.stringify(INIT_BOARD));
-let selectedCell = null;
 
-function renderXiangqi() {
-  const container = document.getElementById('xiangqiBoard');
-  container.innerHTML = '';
-  for (let r = 0; r < 10; r++) {
-    for (let c = 0; c < 9; c++) {
-      const piece = boardState[r][c];
-      const cell = document.createElement('button');
-      const isSelected = selectedCell && selectedCell.r === r && selectedCell.c === c;
-      cell.className = `flex items-center justify-center border border-amber-700/40 text-sm font-black rounded ${
-        isSelected ? 'bg-emerald-400' : 'bg-amber-100/80'
-      }`;
-      if (piece) {
-        const isRed = '俥傌相仕帥炮兵'.includes(piece);
-        cell.innerHTML = `<span class="w-7 h-7 rounded-full flex items-center justify-center bg-amber-50 border-2 ${
-          isRed ? 'border-red-600 text-red-600' : 'border-gray-900 text-gray-900'
-        }">${piece}</span>`;
-      }
-      cell.onclick = () => onCellClick(r, c);
-      container.appendChild(cell);
-    }
-  }
+const ICON_MAP = Object.fromEntries(ITEMS.map(i => [i.key, i.icon]));
+
+let myId = null;
+let selectedChip = 500;
+let latestState = null;
+
+function fmt(n) {
+  return Number(n || 0).toLocaleString('vi-VN');
 }
 
-function onCellClick(r, c) {
-  if (!selectedCell) {
-    if (boardState[r][c]) {
-      selectedCell = { r, c };
-      renderXiangqi();
-    }
-    return;
-  }
-  if (selectedCell.r === r && selectedCell.c === c) {
-    selectedCell = null;
-    renderXiangqi();
-    return;
-  }
-  boardState[r][c] = boardState[selectedCell.r][selectedCell.c];
-  boardState[selectedCell.r][selectedCell.c] = '';
-  selectedCell = null;
-  renderXiangqi();
-  socket.emit('xiangqiMove', { boardState });
+function joinTable() {
+  const name = document.getElementById('nameInput').value.trim() || 'Người chơi';
+  const wantDealer = document.getElementById('wantDealerCheckbox').checked;
+  socket.emit('joinTable', { name, wantDealer });
+  document.getElementById('joinModal').classList.add('hidden');
 }
 
-function resetXiangqi() {
-  boardState = JSON.parse(JSON.stringify(INIT_BOARD));
-  selectedCell = null;
-  renderXiangqi();
-  socket.emit('xiangqiMove', { boardState });
-}
-
-socket.on('xiangqiSync', ({ by, boardState: newBoard }) => {
-  boardState = newBoard;
-  document.getElementById('chessStatus').textContent = `Nước đi mới từ: ${by || 'Đối thủ'}`;
-  renderXiangqi();
+socket.on('joined', ({ id }) => {
+  myId = id;
 });
 
-renderXiangqi();
+function selectChip(amount) {
+  selectedChip = amount;
+  document.querySelectorAll('.chip-btn').forEach(btn => {
+    const val = Number(btn.textContent.replaceAll('.', ''));
+    btn.classList.toggle('ring-2', val === amount);
+    btn.classList.toggle('ring-amber-400', val === amount);
+  });
+}
+
+function placeBet(itemKey) {
+  socket.emit('placeBet', { item: itemKey, amount: selectedChip });
+}
+
+function clearMyBets() {
+  socket.emit('clearMyBets');
+}
+
+function refillCoins() {
+  socket.emit('refillCoins');
+}
+
+function claimDealer() {
+  socket.emit('claimDealer');
+}
+
+function openDice() {
+  socket.emit('openDice');
+}
+
+function newRound() {
+  socket.emit('newRound');
+}
+
+function buildWeightInputs(weights) {
+  const box = document.getElementById('weightInputs');
+  if (!box) return;
+  if (document.activeElement && box.contains(document.activeElement)) return;
+
+  box.innerHTML = ITEMS.map(item => `
+    <div class="flex items-center justify-between bg-stone-800 px-2 py-1 rounded-lg border border-stone-700">
+      <span>${item.icon}</span>
+      <input type="number" min="0" max="1000" step="10" data-weight-key="${item.key}"
+        value="${weights[item.key] ?? 100}"
+        class="w-12 bg-transparent text-right font-bold text-amber-300 focus:outline-none" />
+    </div>
+  `).join('');
+}
+
+function saveOdds() {
+  const multVal = Number(document.getElementById('payoutMultiplierInput').value);
+  const weights = {};
+  document.querySelectorAll('[data-weight-key]').forEach(inp => {
+    weights[inp.dataset.weightKey] = Number(inp.value);
+  });
+  socket.emit('updateOdds', { payoutMultiplier: multVal, weights });
+}
+
+function renderAll(state) {
+  latestState = state;
+  const playersMap = state.players || {};
+  const playerList = Object.values(playersMap);
+  const me = myId ? playersMap[myId] : null;
+  const isDealer = Boolean(me && me.isDealer);
+
+  // Header
+  if (me) {
+    document.getElementById('myRoleBadge').textContent = isDealer ? `👑 Nhà cái: ${me.name}` : `🙋 ${me.name}`;
+    document.getElementById('myRoleBadge').className = isDealer
+      ? 'text-xs font-black px-2.5 py-1 rounded-full bg-amber-500 text-stone-950'
+      : 'text-xs font-black px-2.5 py-1 rounded-full bg-stone-800 text-stone-200';
+    document.getElementById('myCoinsText').textContent = `${fmt(me.coins)} xu`;
+  }
+
+  const claimBtn = document.getElementById('claimDealerBtn');
+  if (!state.dealerId && me) {
+    claimBtn.classList.remove('hidden');
+  } else {
+    claimBtn.classList.add('hidden');
+  }
+
+  // Bảng điều khiển nhà cái
+  const dealerPanel = document.getElementById('dealerPanel');
+  if (isDealer) {
+    dealerPanel.classList.remove('hidden');
+    const multInp = document.getElementById('payoutMultiplierInput');
+    if (document.activeElement !== multInp) {
+      multInp.value = state.oddsConfig.payoutMultiplier;
+    }
+    buildWeightInputs(state.oddsConfig.weights || {});
+  } else {
+    dealerPanel.classList.add('hidden');
+  }
+
+  // Trạng thái ván
+  const isBetting = state.roundState.status === 'BETTING';
+  const statusBadge = document.getElementById('roundStatusBadge');
+  statusBadge.textContent = isBetting ? 'Đang nhận cược' : 'Đã mở bát';
+  statusBadge.className = isBetting
+    ? 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white'
+    : 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-600 text-white';
+
+  document.getElementById('currentOddsInfo').textContent =
+    `Hệ số trả thưởng thắng: ${state.oddsConfig.payoutMultiplier}x`;
+
+  // Xúc xắc
+  const diceRow = document.getElementById('diceRow');
+  const diceCaption = document.getElementById('diceCaption');
+  if (isBetting) {
+    diceRow.textContent = '🥣 🥣 🥣';
+    diceCaption.textContent = isDealer
+      ? 'Chờ người chơi đặt tiền rồi bấm "XỔ / MỞ BÁT"'
+      : 'Chọn ô linh vật để đặt cược!';
+  } else {
+    diceRow.textContent = (state.roundState.lastDice || []).map(k => ICON_MAP[k] || '🎲').join(' ');
+    diceCaption.textContent = isDealer
+      ? 'Đã xổ xong! Bấm "VÁN MỚI" để nhận cược tiếp'
+      : 'Kết quả ván này! Chờ nhà cái mở ván mới';
+  }
+
+  // Tổng kết thắng thua ván vừa mở
+  const summaryBox = document.getElementById('roundSummaryBox');
+  if (!isBetting && state.roundState.lastRoundSummary && state.roundState.lastRoundSummary.length > 0) {
+    summaryBox.innerHTML = state.roundState.lastRoundSummary.map(s => {
+      const sign = s.net >= 0 ? '+' : '';
+      return `<div><b>${s.name}</b>: cược ${fmt(s.totalBet)} → lãi/lỗ <b class="${s.net >= 0 ? 'text-amber-300' : 'text-rose-400'}">${sign}${fmt(s.net)} xu</b></div>`;
+    }).join('');
+  } else {
+    summaryBox.innerHTML = '';
+  }
+
+  // Danh sách người chơi trên bàn (nhìn thấy nhau)
+  document.getElementById('playerCount').textContent = playerList.length;
+  const playersBox = document.getElementById('playersOnTable');
+  if (playerList.length === 0) {
+    playersBox.innerHTML = '<div class="text-stone-400">Chưa có ai ngồi trên bàn.</div>';
+  } else {
+    playersBox.innerHTML = playerList.map(p => {
+      const activeBets = ITEMS
+        .filter(i => (p.bets?.[i.key] || 0) > 0)
+        .map(i => `${i.icon} ${fmt(p.bets[i.key])}`)
+        .join(', ');
+      return `
+        <div class="flex items-center justify-between bg-stone-800/90 border ${p.id === myId ? 'border-amber-400/70' : 'border-stone-700'} rounded-xl px-3 py-2">
+          <div>
+            <div class="font-bold text-white">
+              ${p.isDealer ? '👑 ' : '🙋 '}${p.name}
+              ${p.id === myId ? '<span class="text-[10px] text-amber-300">(Bạn)</span>' : ''}
+            </div>
+            <div class="text-[11px] text-amber-200/90 mt-0.5">
+              ${activeBets ? 'Đặt: ' + activeBets : 'Chưa đặt cược'}
+            </div>
+          </div>
+          <div class="text-right font-black text-amber-300">${fmt(p.coins)} xu</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Bàn 6 ô bầu cua
+  const boardGrid = document.getElementById('boardGrid');
+  boardGrid.innerHTML = ITEMS.map(item => {
+    const myBet = me?.bets?.[item.key] || 0;
+    const totalBet = playerList.reduce((sum, p) => sum + (p.bets?.[item.key] || 0), 0);
+    const betters = playerList
+      .filter(p => (p.bets?.[item.key] || 0) > 0)
+      .map(p => `${p.name}: ${fmt(p.bets[item.key])}`);
+
+    return `
+      <button onclick="placeBet('${item.key}')" ${!isBetting || isDealer ? 'disabled' : ''}
+        class="bg-amber-50 text-stone-900 rounded-2xl p-3 border-4 border-amber-400 flex flex-col items-center justify-between min-h-[124px] shadow active:scale-95 transition disabled:opacity-75">
+        <div class="w-full flex justify-between text-[10px] font-black">
+          <span class="bg-stone-800 text-amber-300 px-1.5 py-0.5 rounded-full">Tổng ${fmt(totalBet)}</span>
+          <span class="bg-rose-600 text-white px-1.5 py-0.5 rounded-full ${myBet > 0 ? '' : 'opacity-40'}">Bạn ${fmt(myBet)}</span>
+        </div>
+        <div class="text-4xl my-1">${item.icon}</div>
+        <div class="font-black text-xs tracking-wide">${item.label}</div>
+        <div class="w-full text-[10px] text-stone-700 truncate mt-0.5" title="${betters.join(' | ')}">
+          ${betters.length > 0 ? betters.join(', ') : '—'}
+        </div>
+      </button>
+    `;
+  }).join('');
+}
+
+socket.on('stateUpdate', renderAll);
