@@ -40,45 +40,50 @@ const SPOT_STYLES = [
     badgeClass: 'bg-emerald-500/20 text-emerald-300',
     platformFill: '#1e293b',
     platformStroke: '#34d399',
-    waterTint: 'rgba(16, 185, 129, 0.28)'
+    waterTint: 'rgba(16, 185, 129, 0.28)',
+    fxName: '🌿 Bọt ngọc & lá trôi'
   },
   {
     cardClass: 'bg-slate-950/80 border-cyan-500/45',
     badgeClass: 'bg-cyan-500/20 text-cyan-300',
     platformFill: '#0f172a',
     platformStroke: '#22d3ee',
-    waterTint: 'rgba(34, 211, 238, 0.32)'
+    waterTint: 'rgba(34, 211, 238, 0.32)',
+    fxName: '❄️ Tinh thể sương băng'
   },
   {
     cardClass: 'bg-indigo-950/55 border-indigo-400/50',
     badgeClass: 'bg-indigo-500/25 text-indigo-200',
     platformFill: '#1e1b4b',
     platformStroke: '#818cf8',
-    waterTint: 'rgba(129, 140, 248, 0.36)'
+    waterTint: 'rgba(129, 140, 248, 0.36)',
+    fxName: '🔮 Vòng linh huyền hải'
   },
   {
     cardClass: 'bg-amber-950/35 border-amber-400/60 shadow-lg shadow-amber-900/20',
     badgeClass: 'bg-amber-400/20 text-amber-200',
     platformFill: '#451a03',
     platformStroke: '#fbbf24',
-    waterTint: 'rgba(251, 191, 36, 0.38)'
+    waterTint: 'rgba(251, 191, 36, 0.38)',
+    fxName: '✨ Vân khí kim loan'
   },
   {
     cardClass: 'bg-gradient-to-b from-purple-950/80 via-fuchsia-950/55 to-amber-950/45 border-2 border-amber-300 shadow-xl shadow-fuchsia-600/25',
     badgeClass: 'bg-gradient-to-r from-amber-400/30 to-fuchsia-400/30 text-amber-200 border border-amber-300/50',
     platformFill: '#4c1d95',
     platformStroke: '#f5d0fe',
-    waterTint: 'rgba(232, 121, 249, 0.44)'
+    waterTint: 'rgba(232, 121, 249, 0.44)',
+    fxName: '🪷 Liên hoa & hào quang tiên tọa'
   }
 ];
 
-// Tọa độ tương đối trên Canvas (0..1) cho 5 chỗ ngồi quanh Hồ Tiên Giới
+// 5 vị trí câu bố trí quanh bờ hồ & lối đi đá
 const CANVAS_SPOT_COORDS = [
-  { x: 0.14, y: 0.72 },
-  { x: 0.28, y: 0.42 },
-  { x: 0.50, y: 0.30 },
-  { x: 0.72, y: 0.42 },
-  { x: 0.86, y: 0.72 }
+  { x: 0.16, y: 0.78 },
+  { x: 0.25, y: 0.48 },
+  { x: 0.50, y: 0.38 },
+  { x: 0.75, y: 0.48 },
+  { x: 0.84, y: 0.78 }
 ];
 
 let myId = null;
@@ -87,14 +92,24 @@ let hasEntered = false;
 let lastBannerId = null;
 let techFilter = 'all';
 
-// Hạt linh khí trôi nổi trên Hồ Tiên Giới
-const pondParticles = Array.from({ length: 34 }, (_, i) => ({
+// Hạt linh khí trôi nổi
+const pondParticles = Array.from({ length: 36 }, (_, i) => ({
   x: Math.random(),
   y: Math.random(),
   r: 1.5 + (i % 3) * 1.1,
-  vx: (Math.random() - 0.5) * 0.00035,
-  vy: -0.00018 - Math.random() * 0.00025,
+  vx: (Math.random() - 0.5) * 0.00032,
+  vy: -0.00015 - Math.random() * 0.00022,
   alpha: 0.3 + Math.random() * 0.65
+}));
+
+// Đàn cá bơi lượn dưới mặt hồ
+const swimmingFishes = Array.from({ length: 11 }, (_, i) => ({
+  x: 0.15 + (i * 0.07) % 0.7,
+  y: 0.54 + (i % 4) * 0.085,
+  dir: i % 2 === 0 ? 1 : -1,
+  speed: 0.00045 + (i % 4) * 0.00014,
+  phase: i * 1.1,
+  color: i % 3 === 0 ? '#fde047' : (i % 3 === 1 ? '#67e8f9' : '#f472b6')
 }));
 
 function fmt(n) {
@@ -285,192 +300,109 @@ function getEffectBadge(effectKey) {
   return map[effectKey] || '✨ LINH KHÍ BÙNG NỔ';
 }
 
-// Vòng lặp hoạt ảnh 60fps trên Canvas Hồ Tiên Giới
-function drawImmortalPondFrame(nowMs) {
-  const canvas = document.getElementById('immortalPondCanvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  const w = canvas.width;
-  const h = canvas.height;
-  const t = nowMs * 0.001;
-
-  // Bầu trời & mặt hồ tiên giới
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.42);
-  skyGrad.addColorStop(0, '#1e1b4b');
-  skyGrad.addColorStop(0.6, '#164e63');
-  skyGrad.addColorStop(1, '#0f766e');
-  ctx.fillStyle = skyGrad;
-  ctx.fillRect(0, 0, w, h * 0.42);
-
-  const waterGrad = ctx.createLinearGradient(0, h * 0.36, 0, h);
-  waterGrad.addColorStop(0, '#0e7490');
-  waterGrad.addColorStop(0.5, '#083344');
-  waterGrad.addColorStop(1, '#041726');
-  ctx.fillStyle = waterGrad;
-  ctx.fillRect(0, h * 0.36, w, h * 0.64);
-
-  // Vòng sáng Đài Phi Thăng giữa hồ
-  const centerX = w * 0.5;
-  const centerY = h * 0.58;
+// Vẽ hiệu ứng riêng cho từng vị trí câu trên mặt hồ
+function drawSpotEnvironmentEffect(ctx, spotIdx, sx, sy, t) {
   ctx.save();
-  ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
-  ctx.lineWidth = 2;
-  for (let ring = 1; ring <= 3; ring++) {
-    const rad = 28 + ring * 22 + ((t * 14) % 22);
-    ctx.globalAlpha = Math.max(0.08, 0.55 - ring * 0.14);
-    ctx.beginPath();
-    ctx.ellipse(centerX, centerY, rad * 1.45, rad * 0.52, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // Gợn sóng nước chuyển động
-  ctx.save();
-  ctx.strokeStyle = 'rgba(125, 211, 252, 0.25)';
-  ctx.lineWidth = 1.5;
-  for (let row = 0; row < 6; row++) {
-    const baseY = h * 0.44 + row * 28;
-    ctx.beginPath();
-    for (let x = 0; x <= w; x += 24) {
-      const y = baseY + Math.sin(x * 0.015 + t * 2.2 + row) * 3.5;
-      if (x === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+  if (spotIdx === 0) {
+    // Bọt xanh ngọc quanh đá
+    for (let k = 0; k < 4; k++) {
+      const ang = t * 1.8 + k * 1.57;
+      ctx.fillStyle = 'rgba(52, 211, 153, 0.55)';
+      ctx.beginPath();
+      ctx.arc(sx + Math.cos(ang) * 28, sy + 18 + Math.sin(ang) * 9, 2.5, 0, Math.PI * 2);
+      ctx.fill();
     }
+  } else if (spotIdx === 1) {
+    // Tinh thể sương băng
+    ctx.strokeStyle = 'rgba(103, 232, 249, 0.65)';
+    ctx.lineWidth = 1.4;
+    const rad = 18 + ((t * 14) % 18);
+    ctx.beginPath();
+    ctx.ellipse(sx, sy + 18, rad * 1.3, rad * 0.45, 0, 0, Math.PI * 2);
     ctx.stroke();
+  } else if (spotIdx === 2) {
+    // Vòng linh huyền hải
+    ctx.strokeStyle = 'rgba(129, 140, 248, 0.7)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(sx, sy - 10, 24 + Math.sin(t * 3) * 3, 0, Math.PI * 2);
+    ctx.stroke();
+  } else if (spotIdx === 3) {
+    // Vân khí vàng kim loan đài
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(sx, sy - 6, 36 + Math.sin(t * 2.5) * 4, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (spotIdx === 4) {
+    // Liên hoa tiên tọa & cánh hoa xoay quanh
+    for (let p = 0; p < 6; p++) {
+      const ang = t * 1.3 + (p * Math.PI) / 3;
+      const px = sx + Math.cos(ang) * 34;
+      const py = sy + 14 + Math.sin(ang) * 11;
+      ctx.fillStyle = 'rgba(244, 114, 182, 0.72)';
+      ctx.beginPath();
+      ctx.ellipse(px, py, 6, 3, ang, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   ctx.restore();
+}
 
-  // Hạt linh khí trôi nổi
-  for (const pt of pondParticles) {
-    pt.x += pt.vx;
-    pt.y += pt.vy;
-    if (pt.y < 0.08) { pt.y = 0.92; pt.x = Math.random(); }
-    if (pt.x < 0) pt.x = 1;
-    if (pt.x > 1) pt.x = 0;
-    ctx.save();
-    ctx.globalAlpha = pt.alpha * (0.65 + 0.35 * Math.sin(t * 3 + pt.x * 10));
-    ctx.fillStyle = '#fde68a';
+// Vẽ hiệu ứng chiêu thức đặc thù
+function drawTechniqueVisual(ctx, fx, progress, startPt, endPt, centerX, centerY) {
+  const alpha = 1 - progress;
+  const col = getEffectColor(fx.effectKey);
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, alpha);
+
+  if (fx.kind === 'lightning') {
+    const lx = fx.targetPlayerId ? endPt.x : centerX;
+    const ly = fx.targetPlayerId ? endPt.y - 10 : centerY - 10;
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 4.2;
     ctx.beginPath();
-    ctx.arc(pt.x * w, pt.y * h, pt.r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // Vẽ 5 chỗ ngồi quanh hồ & người chơi trên Canvas
-  const playersMap = latestState?.players || {};
-  const playerList = Object.values(playersMap);
-  const spotScreenCoords = {};
-
-  CANVAS_SPOT_COORDS.forEach((coord, idx) => {
-    const sx = coord.x * w;
-    const sy = coord.y * h + Math.sin(t * 2 + idx) * 2.5;
-    spotScreenCoords[idx] = { x: sx, y: sy };
-
-    const style = SPOT_STYLES[idx] || SPOT_STYLES[0];
-    ctx.save();
-    ctx.fillStyle = style.platformFill;
-    ctx.strokeStyle = style.platformStroke;
-    ctx.lineWidth = idx === 4 ? 3 : 2;
-    ctx.beginPath();
-    ctx.ellipse(sx, sy + 18, 42 + idx * 4, 13 + idx * 1.5, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(lx - 22, 8);
+    ctx.lineTo(lx + 10, ly * 0.35);
+    ctx.lineTo(lx - 14, ly * 0.58);
+    ctx.lineTo(lx + 6, ly * 0.78);
+    ctx.lineTo(lx, ly);
     ctx.stroke();
 
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = 'bold 11px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`Bậc ${idx + 1}`, sx, sy + 36);
-    ctx.restore();
-  });
-
-  for (const p of playerList) {
-    const sc = spotScreenCoords[p.dojoSpot ?? 0] || spotScreenCoords[0];
-    const outfit = getOutfitObj(p.gender, p.outfitId);
-    const rod = ROD_VISUALS[p.rodId] || ROD_VISUALS.thanh_truc;
-
-    ctx.save();
-    // Hào quang người chơi
-    ctx.strokeStyle = p.tuLaKimThanActive ? '#c084fc' : outfit.trim;
-    ctx.lineWidth = p.tuLaKimThanActive ? 3 : 1.5;
-    ctx.beginPath();
-    ctx.arc(sc.x, sc.y - 12, 22, 0, Math.PI * 2);
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 1.6;
     ctx.stroke();
 
-    // Thân đạo bào & đầu
-    ctx.fillStyle = outfit.color;
+    ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
     ctx.beginPath();
-    ctx.moveTo(sc.x - 13, sc.y + 12);
-    ctx.lineTo(sc.x, sc.y - 12);
-    ctx.lineTo(sc.x + 13, sc.y + 12);
-    ctx.closePath();
+    ctx.arc(lx, ly, 14 + progress * 42, 0, Math.PI * 2);
     ctx.fill();
-
-    ctx.fillStyle = '#fde68a';
-    ctx.beginPath();
-    ctx.arc(sc.x, sc.y - 20, 8, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Cần câu lắc nhẹ trên mặt hồ
-    const bob = Math.sin(t * 3.2 + p.dojoSpot) * 0.08;
-    const tipX = sc.x + Math.cos(-0.65 + bob) * 44;
-    const tipY = sc.y - 10 + Math.sin(-0.65 + bob) * 44;
-    ctx.strokeStyle = rod.main;
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(sc.x + 6, sc.y - 6);
-    ctx.lineTo(tipX, tipY);
-    ctx.stroke();
-
-    // Dây câu xuống nước
-    ctx.setLineDash([3, 3]);
-    ctx.strokeStyle = 'rgba(241, 245, 249, 0.7)';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.moveTo(tipX, tipY);
-    ctx.lineTo(tipX, sc.y + 24);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Tên & cấp
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 11px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${p.name} (Cấp ${p.level ?? 0})`, sc.x, sc.y - 34);
-    ctx.restore();
-  }
-
-  // Vẽ hiệu ứng chiêu thức & tia sét độ kiếp
-  const effects = latestState?.visualEffects || [];
-  effects.forEach((fx, i) => {
-    const progress = Math.min(1, (nowMs - (fx.createdAt || nowMs)) / Math.max(400, fx.durationMs || 2400));
-    const alpha = 1 - progress;
-    const caster = fx.casterPlayerId ? playersMap[fx.casterPlayerId] : null;
-    const target = fx.targetPlayerId ? playersMap[fx.targetPlayerId] : null;
-    const startPt = caster ? (spotScreenCoords[caster.dojoSpot ?? 0] || { x: centerX, y: centerY }) : { x: centerX, y: centerY };
-    const endPt = target ? (spotScreenCoords[target.dojoSpot ?? 0] || { x: centerX, y: centerY }) : { x: centerX, y: centerY };
-
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, alpha);
-
-    if (fx.kind === 'lightning') {
-      // Tia sét độ kiếp hoặc phản phệ giáng xuống
-      const lx = target ? endPt.x : centerX;
-      const ly = target ? endPt.y - 12 : centerY - 12;
-      ctx.strokeStyle = '#facc15';
+  } else if (fx.kind === 'skill') {
+    const k = fx.effectKey;
+    if (k === 'fire' || k === 'thien_hoa_tam_huyen_bien') {
+      // 3 vòng hỏa diễm
+      for (let r = 1; r <= 3; r++) {
+        ctx.strokeStyle = r === 1 ? '#f97316' : (r === 2 ? '#ef4444' : '#facc15');
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(endPt.x, endPt.y - 10, r * 10 + progress * 24, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (k === 'sword' || k === 'slash' || k === 'tich_diet_kiem_quyet') {
+      // Đường kiếm/đao khí chém ngang
+      ctx.strokeStyle = col;
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(lx - 18, 12);
-      ctx.lineTo(lx + 8, ly * 0.45);
-      ctx.lineTo(lx - 10, ly * 0.55);
-      ctx.lineTo(lx, ly);
+      ctx.moveTo(endPt.x - 36, endPt.y - 26 + progress * 14);
+      ctx.lineTo(endPt.x + 36, endPt.y + 6 + progress * 14);
       ctx.stroke();
-
-      ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
+    } else if (k === 'cosmos' || k === 'can_khon_dai_na_di') {
+      // Xoáy càn khôn
+      ctx.strokeStyle = '#2dd4bf';
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.arc(lx, ly, 16 + progress * 34, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (fx.kind === 'skill') {
-      const col = getEffectColor(fx.effectKey);
+      ctx.arc(endPt.x, endPt.y - 10, 10 + progress * 34, progress * Math.PI * 4, progress * Math.PI * 4 + Math.PI * 1.6);
+      ctx.stroke();
+    } else {
       ctx.strokeStyle = col;
       ctx.lineWidth = 3.5;
       ctx.beginPath();
@@ -482,23 +414,252 @@ function drawImmortalPondFrame(nowMs) {
       ctx.arc(endPt.x, endPt.y - 10, 12 + progress * 38, 0, Math.PI * 2);
       ctx.stroke();
     }
+  }
 
-    if (fx.label) {
-      const bx = target ? endPt.x : (centerX + ((i - 1) * 90));
-      const by = Math.max(26, (target ? endPt.y : centerY) - 48 - progress * 16);
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-      ctx.fillRect(bx - 75, by - 12, 150, 20);
-      ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 1.2;
-      ctx.strokeRect(bx - 75, by - 12, 150, 20);
-      ctx.fillStyle = '#fef08a';
-      ctx.font = 'bold 10px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(fx.label, bx, by + 2);
+  if (fx.label) {
+    const bx = fx.targetPlayerId ? endPt.x : centerX;
+    const by = Math.max(24, (fx.targetPlayerId ? endPt.y : centerY) - 46 - progress * 14);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.fillRect(bx - 88, by - 12, 176, 20);
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(bx - 88, by - 12, 176, 20);
+    ctx.fillStyle = '#fef08a';
+    ctx.font = 'bold 10px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(fx.label, bx, by + 2);
+  }
+
+  ctx.restore();
+}
+
+// Vòng lặp hoạt ảnh Canvas phong cách hồ câu 2D + tiên giới
+function drawImmortalPondFrame(nowMs) {
+  const canvas = document.getElementById('immortalPondCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+  const t = nowMs * 0.001;
+
+  // Bầu trời & đường chân trời tiên sơn + mặt hồ
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.28);
+  skyGrad.addColorStop(0, '#1e1b4b');
+  skyGrad.addColorStop(0.6, '#0284c7');
+  skyGrad.addColorStop(1, '#7dd3fc');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, w, h * 0.28);
+
+  // Dải tiên sơn & cây xanh ở xa
+  ctx.fillStyle = '#0f766e';
+  ctx.fillRect(0, h * 0.24, w, h * 0.06);
+  for (let tx = 16; tx < w; tx += 44) {
+    const th = 10 + Math.sin(tx * 0.05) * 4;
+    ctx.fillStyle = '#15803d';
+    ctx.beginPath();
+    ctx.arc(tx, h * 0.245, th, Math.PI, 0);
+    ctx.fill();
+  }
+
+  // Mặt hồ rộng
+  const waterGrad = ctx.createLinearGradient(0, h * 0.28, 0, h);
+  waterGrad.addColorStop(0, '#38bdf8');
+  waterGrad.addColorStop(0.35, '#0284c7');
+  waterGrad.addColorStop(1, '#082f49');
+  ctx.fillStyle = waterGrad;
+  ctx.fillRect(0, h * 0.28, w, h * 0.72);
+
+  // Vẽ đàn cá bơi lượn dưới mặt nước
+  for (const sf of swimmingFishes) {
+    sf.x += sf.dir * sf.speed;
+    if (sf.x > 0.92) sf.dir = -1;
+    if (sf.x < 0.08) sf.dir = 1;
+    const fx = sf.x * w;
+    const fy = sf.y * h + Math.sin(t * 3 + sf.phase) * 5;
+
+    ctx.save();
+    ctx.translate(fx, fy);
+    ctx.scale(sf.dir, 1);
+    ctx.fillStyle = sf.color;
+    ctx.globalAlpha = 0.72;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 10, 4.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-9, 0);
+    ctx.lineTo(-15, -5);
+    ctx.lineTo(-15, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Bờ cỏ & lối đi lát đá kiểu retro ở trung tâm hồ
+  const centerX = w * 0.5;
+  const centerY = h * 0.62;
+  ctx.save();
+  ctx.fillStyle = '#166534';
+  ctx.strokeStyle = '#4ade80';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(centerX, centerY, 175, 72, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Đường lát đá ở trung tâm
+  ctx.fillStyle = '#94a3b8';
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1.2;
+  for (let row = -1; row <= 2; row++) {
+    for (let col = -2; col <= 2; col++) {
+      const px = centerX + col * 24 - 10;
+      const py = centerY + row * 16 - 6;
+      ctx.fillRect(px, py, 20, 12);
+      ctx.strokeRect(px, py, 20, 12);
     }
+  }
 
+  // Đài Phi Thăng ở tâm bãi đá
+  ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(centerX, centerY - 4, 42 + Math.sin(t * 3) * 4, 15, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Gợn sóng trên mặt hồ
+  ctx.save();
+  ctx.strokeStyle = 'rgba(224, 242, 254, 0.34)';
+  ctx.lineWidth = 1.4;
+  for (let r = 0; r < 5; r++) {
+    const wy = h * 0.34 + r * 56;
+    ctx.beginPath();
+    for (let x = 20; x < w - 20; x += 28) {
+      const y = wy + Math.sin(x * 0.02 + t * 2.4 + r) * 3;
+      if (x === 20) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Hạt linh khí bay lơ lửng
+  for (const pt of pondParticles) {
+    pt.x += pt.vx;
+    pt.y += pt.vy;
+    if (pt.y < 0.08) { pt.y = 0.92; pt.x = Math.random(); }
+    if (pt.x < 0) pt.x = 1;
+    if (pt.x > 1) pt.x = 0;
+    ctx.save();
+    ctx.globalAlpha = pt.alpha * (0.65 + 0.35 * Math.sin(t * 3 + pt.x * 10));
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(pt.x * w, pt.y * h, pt.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 5 vị trí câu quanh hồ
+  const playersMap = latestState?.players || {};
+  const playerList = Object.values(playersMap);
+  const activeCatches = latestState?.activeCatches || [];
+  const spotScreenCoords = {};
+
+  CANVAS_SPOT_COORDS.forEach((coord, idx) => {
+    const sx = coord.x * w;
+    const sy = coord.y * h + Math.sin(t * 2 + idx) * 2;
+    spotScreenCoords[idx] = { x: sx, y: sy };
+
+    const style = SPOT_STYLES[idx] || SPOT_STYLES[0];
+    ctx.save();
+    ctx.fillStyle = style.platformFill;
+    ctx.strokeStyle = style.platformStroke;
+    ctx.lineWidth = idx === 4 ? 3 : 2;
+    ctx.beginPath();
+    ctx.ellipse(sx, sy + 18, 40 + idx * 3.5, 12 + idx * 1.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    drawSpotEnvironmentEffect(ctx, idx, sx, sy, t);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Vị trí ${idx + 1}`, sx, sy + 35);
     ctx.restore();
   });
+
+  // Vẽ người chơi & dây câu
+  for (const p of playerList) {
+    const sc = spotScreenCoords[p.dojoSpot ?? 0] || spotScreenCoords[0];
+    const outfit = getOutfitObj(p.gender, p.outfitId);
+    const rod = ROD_VISUALS[p.rodId] || ROD_VISUALS.thanh_truc;
+    const isCatchingNow = activeCatches.some(c => c.ownerId === p.id);
+
+    ctx.save();
+    ctx.strokeStyle = p.tuLaKimThanActive ? '#c084fc' : outfit.trim;
+    ctx.lineWidth = p.tuLaKimThanActive ? 3 : 1.5;
+    ctx.beginPath();
+    ctx.arc(sc.x, sc.y - 12, 21, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = outfit.color;
+    ctx.beginPath();
+    ctx.moveTo(sc.x - 12, sc.y + 12);
+    ctx.lineTo(sc.x, sc.y - 12);
+    ctx.lineTo(sc.x + 12, sc.y + 12);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath();
+    ctx.arc(sc.x, sc.y - 20, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    const bob = Math.sin(t * (isCatchingNow ? 9 : 3.2) + p.dojoSpot) * (isCatchingNow ? 0.18 : 0.08);
+    const tipX = sc.x + Math.cos(-0.6 + bob) * 44;
+    const tipY = sc.y - 10 + Math.sin(-0.6 + bob) * 44;
+    ctx.strokeStyle = rod.main;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(sc.x + 6, sc.y - 6);
+    ctx.lineTo(tipX, tipY);
+    ctx.stroke();
+
+    // Dây câu cong mềm & phao nổi
+    const floatX = tipX + 6;
+    const floatY = isCatchingNow ? sc.y - 8 : sc.y + 22;
+    ctx.setLineDash([3, 2]);
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(tipX, tipY);
+    ctx.quadraticCurveTo(tipX + 12, (tipY + floatY) * 0.5, floatX, floatY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = isCatchingNow ? '#facc15' : '#f43f5e';
+    ctx.beginPath();
+    ctx.arc(floatX, floatY, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${p.name} (Cấp ${p.level ?? 0})`, sc.x, sc.y - 34);
+    ctx.restore();
+  }
+
+  // Hiệu ứng chiêu thức & độ kiếp
+  const effects = latestState?.visualEffects || [];
+  for (const fx of effects) {
+    const progress = Math.min(1, (nowMs - (fx.createdAt || nowMs)) / Math.max(400, fx.durationMs || 2400));
+    const caster = fx.casterPlayerId ? playersMap[fx.casterPlayerId] : null;
+    const target = fx.targetPlayerId ? playersMap[fx.targetPlayerId] : null;
+    const startPt = caster ? (spotScreenCoords[caster.dojoSpot ?? 0] || { x: centerX, y: centerY }) : { x: centerX, y: centerY };
+    const endPt = target ? (spotScreenCoords[target.dojoSpot ?? 0] || { x: centerX, y: centerY }) : { x: centerX, y: centerY };
+    drawTechniqueVisual(ctx, fx, progress, startPt, endPt, centerX, centerY);
+  }
 
   requestAnimationFrame(drawImmortalPondFrame);
 }
@@ -558,7 +719,18 @@ function renderAll(state) {
 
   renderSkillBanner(state.skillEffectBanner);
 
-  // Hiển thị cá đang bay lên trên mặt hồ
+  // Dòng thông báo câu được cá mới nhất trên góc hồ
+  const catchFeed = document.getElementById('pondCatchFeed');
+  if (catchFeed) {
+    const recentCatchLogs = (state.worldLogs || [])
+      .filter(l => l.text.includes('câu lên') || l.text.includes('bỏ giỏ') || l.text.includes('cướp thành công'))
+      .slice(0, 1);
+    catchFeed.innerHTML = recentCatchLogs
+      .map(l => `<div class="px-3 py-1 rounded-xl bg-slate-950/85 border border-cyan-400/40 text-cyan-100 text-[11px] font-bold shadow">${escapeHtml(l.text)}</div>`)
+      .join('');
+  }
+
+  // Cá đang bay lên trên hồ
   const pondOverlay = document.getElementById('pondCatchesOverlay');
   if (pondOverlay) {
     pondOverlay.innerHTML = activeCatches.map(c => {
@@ -581,7 +753,7 @@ function renderAll(state) {
   const tribEl = document.getElementById('tribulationStatusText');
   if (tribEl) {
     if (tribulationPlayers.length > 0) {
-      tribEl.innerHTML = `<span class="text-amber-300 font-black">⚡ ${tribulationPlayers.map(p => `${escapeHtml(p.name)} (Cấp ${p.level})`).join(', ')} đang độ kiếp trên Đài Phi Thăng — thiên lôi giáng xuống!</span>`;
+      tribEl.innerHTML = `<span class="text-amber-300 font-black">⚡ ${tribulationPlayers.map(p => `${escapeHtml(p.name)} (Cấp ${p.level})`).join(', ')} đang độ kiếp — thiên lôi giáng xuống!</span>`;
     } else {
       tribEl.textContent = 'Mặt hồ linh khí dạt dào • Độ kiếp: 40% thành công, 40% trừ 400 linh khí, 20% thân tử đạo tiêu';
     }
@@ -677,7 +849,7 @@ function renderAll(state) {
     shieldBtn.className = 'px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-xs shadow';
   }
 
-  // Danh sách công pháp đầy đủ
+  // Công pháp đầy đủ
   const attackTechs = techniques.filter(t => t.type === 'ATTACK').filter(t => {
     if (techFilter === 'rare4') return RARE_4_IDS.has(t.id);
     if (techFilter === 'learned') return Boolean(me?.learnedTechs?.includes(t.id));
@@ -747,7 +919,7 @@ function renderAll(state) {
             <div class="text-[11px] font-black text-cyan-200">${escapeHtml(d.name)}</div>
             <div class="text-[10px] text-slate-400 mt-0.5">Chỗ trống (+${Math.round(d.rateBonus * 100)}%)</div>
           </div>
-          <span class="text-[10px] text-slate-500">Bậc ${idx + 1}/5</span>
+          <span class="text-[10px] text-cyan-200/80">${escapeHtml(spotStyle.fxName)}</span>
         </div>
       `;
     }
@@ -841,6 +1013,7 @@ function renderAll(state) {
             <span class="font-black text-cyan-200 truncate">${escapeHtml(d.name)}</span>
             <span class="px-1.5 py-0.5 rounded-full ${spotStyle.badgeClass} font-black shrink-0">+${Math.round(d.rateBonus * 100)}%</span>
           </div>
+          <div class="text-[10px] text-cyan-200/80 mt-0.5">${escapeHtml(spotStyle.fxName)}</div>
           <div class="mt-1.5 text-[11px] text-slate-300">
             ${holder
               ? `<b class="text-white">${escapeHtml(holder.name)}</b> <span class="text-purple-300">[Cấp ${holder.level} • Lực ${holder.powerScore}]</span>`
