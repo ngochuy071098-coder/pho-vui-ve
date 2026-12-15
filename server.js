@@ -13,8 +13,50 @@ const ITEMS = ['nai', 'bau', 'ga', 'ca', 'cua', 'tom'];
 const INITIAL_COINS = 10000;
 const REFILL_AMOUNT = 10000;
 
+// Danh sách mệnh cách buff / debuff
+const FATES = {
+  commoner: {
+    key: 'commoner',
+    name: 'Thường dân',
+    icon: '🧑',
+    kind: 'NONE', // 'NONE' | 'BUFF' | 'DEBUFF'
+    factor: 1
+  },
+  destiny_child: {
+    key: 'destiny_child',
+    name: 'Khí vận chi tử',
+    icon: '⚡',
+    kind: 'BUFF',
+    factor: 3
+  },
+  heaven_bane: {
+    key: 'heaven_bane',
+    name: 'Thiên sát tinh',
+    icon: '☄️',
+    kind: 'DEBUFF',
+    factor: 3
+  },
+  buddha_statue: {
+    key: 'buddha_statue',
+    name: 'Vớ được tượng phật',
+    icon: '🪷',
+    kind: 'BUFF',
+    factor: 3
+  }
+};
+
+const FATE_KEYS = Object.keys(FATES);
+
+// Trọng số quay ngẫu nhiên (chỉnh được nếu muốn)
+const RANDOM_FATE_WEIGHTS = {
+  commoner: 40,
+  destiny_child: 20,
+  heaven_bane: 20,
+  buddha_statue: 20
+};
+
 let dealerId = null;
-const players = {}; // { socketId: { id, name, isDealer, coins, bets, luckyCharm, lastWin } }
+const players = {}; // { socketId: { id, name, isDealer, coins, bets, fateKey, lastWin } }
 const pendingRefills = {}; // { socketId: { id, name, amount, requestedAt } }
 
 let oddsConfig = {
@@ -27,6 +69,18 @@ let roundState = {
   lastDice: ['ga', 'nai', 'ca'],
   lastRoundSummary: []
 };
+
+function pickRandomFateKey() {
+  const total = FATE_KEYS.reduce((sum, k) => sum + (RANDOM_FATE_WEIGHTS[k] || 0), 0);
+  if (total <= 0) return 'commoner';
+  let r = Math.random() * total;
+  for (const k of FATE_KEYS) {
+    const w = RANDOM_FATE_WEIGHTS[k] || 0;
+    if (r <= w) return k;
+    r -= w;
+  }
+  return 'commoner';
+}
 
 function pickWeightedDice() {
   const result = [];
@@ -55,6 +109,7 @@ function getPublicState() {
   return {
     dealerId,
     players,
+    fates: FATES,
     pendingRefills: Object.values(pendingRefills),
     oddsConfig,
     roundState
@@ -81,7 +136,7 @@ io.on('connection', (socket) => {
       isDealer: asDealer,
       coins: INITIAL_COINS,
       bets: { nai: 0, bau: 0, ga: 0, ca: 0, cua: 0, tom: 0 },
-      luckyCharm: false,
+      fateKey: 'commoner',
       lastWin: 0
     };
 
@@ -117,6 +172,36 @@ io.on('connection', (socket) => {
     broadcastState();
   });
 
+  // Nhà cái chọn thủ công mệnh cách cho 1 người chơi
+  socket.on('setPlayerFate', ({ targetId, fateKey }) => {
+    if (socket.id !== dealerId) return;
+    const target = players[targetId];
+    if (!target || target.isDealer) return;
+    if (!FATES[fateKey]) return;
+    target.fateKey = fateKey;
+    broadcastState();
+  });
+
+  // Nhà cái quay ngẫu nhiên mệnh cách cho 1 người chơi
+  socket.on('randomizePlayerFate', (targetId) => {
+    if (socket.id !== dealerId) return;
+    const target = players[targetId];
+    if (!target || target.isDealer) return;
+    target.fateKey = pickRandomFateKey();
+    broadcastState();
+  });
+
+  // Nhà cái quay ngẫu nhiên mệnh cách cho TẤT CẢ người chơi trên bàn
+  socket.on('randomizeAllFates', () => {
+    if (socket.id !== dealerId) return;
+    for (const p of Object.values(players)) {
+      if (!p.isDealer) {
+        p.fateKey = pickRandomFateKey();
+      }
+    }
+    broadcastState();
+  });
+
   // Người chơi gửi yêu cầu +10.000 xu cho Admin duyệt
   socket.on('requestRefill', () => {
     const p = players[socket.id];
@@ -145,15 +230,6 @@ io.on('connection', (socket) => {
       players[targetId].coins += req.amount;
     }
     delete pendingRefills[targetId];
-    broadcastState();
-  });
-
-  // Admin buff / tắt bùa may mắn x2 tỉ lệ đậu cho từng người chơi
-  socket.on('toggleLuckyCharm', (targetId) => {
-    if (socket.id !== dealerId) return;
-    const target = players[targetId];
-    if (!target || target.isDealer) return;
-    target.luckyCharm = !target.luckyCharm;
     broadcastState();
   });
 
@@ -192,7 +268,7 @@ io.on('connection', (socket) => {
     for (const p of Object.values(players)) {
       let totalBet = 0;
       let winPayout = 0;
-      const charmFactor = p.luckyCharm ? 2 : 1;
+      const fate = FATES[p.fateKey] || FATES.commoner;
 
       for (const item of ITEMS) {
         const bet = p.bets[item] || 0;
@@ -200,8 +276,18 @@ io.on('connection', (socket) => {
         if (bet > 0) {
           const rawMatches = dice.filter(d => d === item).length;
           if (rawMatches > 0) {
-            const effectiveMatches = rawMatches * charmFactor;
-            const profit = Math.round(bet * effectiveMatches * oddsConfig.payoutMultiplier);
+            // Tính hiệu quả thắng theo mệnh cách:
+            // BUFF (x3): rawMatches * 3
+            // DEBUFF (x3): rawMatches / 3 (tỉ lệ thắng bị chia 3)
+            // NONE (Thường dân): rawMatches * 1
+            let effectiveRate = rawMatches;
+            if (fate.kind === 'BUFF') {
+              effectiveRate = rawMatches * fate.factor;
+            } else if (fate.kind === 'DEBUFF') {
+              effectiveRate = rawMatches / fate.factor;
+            }
+
+            const profit = Math.round(bet * effectiveRate * oddsConfig.payoutMultiplier);
             winPayout += bet + profit;
           }
         }
@@ -215,7 +301,9 @@ io.on('connection', (socket) => {
         summary.push({
           name: p.name,
           isDealer: p.isDealer,
-          hadCharm: Boolean(p.luckyCharm),
+          fateName: fate.name,
+          fateIcon: fate.icon,
+          fateKind: fate.kind,
           totalBet,
           winPayout,
           net
@@ -233,7 +321,6 @@ io.on('connection', (socket) => {
     roundState.lastRoundSummary = [];
     for (const p of Object.values(players)) {
       p.bets = { nai: 0, bau: 0, ga: 0, ca: 0, cua: 0, tom: 0 };
-      p.luckyCharm = false;
       p.lastWin = 0;
     }
     broadcastState();
