@@ -1,3 +1,4 @@
+import { createImmortalPond3D } from './pond3d.js';
 const socket = io();
 
 const RARE_4_IDS = new Set([
@@ -1416,4 +1417,7 @@ function renderAll(state) {
 
 syncOutfitOptions();
 socket.on('stateUpdate', renderAll);
-requestAnimationFrame(drawImmortalPondFrame);
+const pond3dContainer = document.getElementById('pond3dContainer');
+if (pond3dContainer) {
+  createImmortalPond3D(pond3dContainer, () => latestState);
+}
