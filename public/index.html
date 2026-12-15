@@ -11,14 +11,14 @@
       user-select: none;
       -webkit-tap-highlight-color: transparent;
       font-family: system-ui, sans-serif;
-      background: radial-gradient(circle at 50% 0%, #2e1065 0%, #090e20 48%, #040711 100%);
+      background: radial-gradient(circle at 50% 0%, #311068 0%, #090e20 48%, #040711 100%);
     }
 
-    @keyframes fishFlyUp {
-      0% { transform: translateY(24px) scale(0.75) rotate(-10deg); opacity: 0.25; }
-      45% { transform: translateY(-14px) scale(1.18) rotate(8deg); opacity: 1; }
-      75% { transform: translateY(-7px) scale(1.06) rotate(-4deg); opacity: 1; }
-      100% { transform: translateY(-10px) scale(1) rotate(0deg); opacity: 1; }
+    @keyframes fishLeapOut {
+      0% { transform: translateY(28px) scale(0.72) rotate(-14deg); opacity: 0.2; }
+      45% { transform: translateY(-18px) scale(1.22) rotate(10deg); opacity: 1; }
+      75% { transform: translateY(-8px) scale(1.08) rotate(-5deg); opacity: 1; }
+      100% { transform: translateY(-12px) scale(1) rotate(0deg); opacity: 1; }
     }
 
     @keyframes skillFloat {
@@ -29,18 +29,18 @@
     }
 
     @keyframes pulseGlow {
-      0%, 100% { box-shadow: 0 0 18px rgba(34, 211, 238, 0.22); }
-      50% { box-shadow: 0 0 34px rgba(232, 121, 249, 0.42); }
+      0%, 100% { box-shadow: 0 0 20px rgba(34, 211, 238, 0.24); }
+      50% { box-shadow: 0 0 36px rgba(232, 121, 249, 0.44); }
     }
 
-    .anim-fish-fly { animation: fishFlyUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .anim-fish-fly { animation: fishLeapOut 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
     .anim-skill-banner { animation: skillFloat 4.2s ease-in-out forwards; }
     .anim-pond-glow { animation: pulseGlow 3.2s ease-in-out infinite; }
   </style>
 </head>
 <body class="text-slate-100 min-h-screen flex flex-col items-center p-2.5 sm:p-4">
 
-  <!-- BẢNG THÔNG BÁO KHI HP VỀ 0 -->
+  <!-- BẢNG THÔNG BÁO KHI HP VỀ 0 (RESET VỀ CẤP 0) -->
   <div id="deathModal" class="hidden fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4">
     <div class="bg-slate-900 border-2 border-rose-500 rounded-3xl p-6 max-w-md w-full text-center space-y-4 shadow-2xl">
       <div class="text-4xl">☠️</div>
@@ -48,7 +48,7 @@
         đạo hữu không tranh nổi với thiên đạo, âu cũng là số
       </p>
       <p class="text-xs text-amber-300 font-bold">HP đã về 0 — toàn bộ cấp độ được đặt lại về Cấp 0!</p>
-      <button onclick="revivePlayer()" class="w-full py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm">
+      <button onclick="revivePlayer()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:brightness-105 text-slate-950 font-black text-sm shadow-lg active:scale-95 transition">
         🌱 TỤ LINH TÁI SINH (HỒI ĐẦY HP/MP)
       </button>
     </div>
@@ -87,8 +87,8 @@
         </div>
       </div>
 
-      <button onclick="enterWorld()" class="w-full py-3 rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-sm shadow-lg transition">
-        BƯỚC VÀO HỒ TIÊN GIỚI →
+      <button onclick="enterWorld()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-cyan-400 via-teal-300 to-emerald-400 hover:brightness-105 text-slate-950 font-black text-sm shadow-lg active:scale-95 transition">
+        🪷 BƯỚC VÀO HỒ TIÊN GIỚI →
       </button>
     </div>
   </div>
@@ -103,7 +103,7 @@
             <span id="myNameText" class="font-black text-sm text-white">Tu Sĩ</span>
             <span id="myLevelBadge" class="text-xs font-black px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400 text-cyan-200">Cấp 0</span>
             <span id="myRealmBadge" class="text-xs font-black px-2.5 py-0.5 rounded-full bg-purple-500/20 border border-purple-400 text-purple-200">Phàm nhân nhập đạo</span>
-            <span id="myPowerBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-800 text-amber-300">Lực: 0</span>
+            <span id="myPowerBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-800 text-amber-300">Lực: 10</span>
           </div>
           <div class="text-[11px] text-slate-400 mt-0.5">
             Linh khí / EXP: <b id="myExpText" class="text-emerald-300">0</b> • Cá đã câu: <b id="myFishCountText" class="text-amber-200">0</b>
@@ -113,11 +113,11 @@
 
       <div class="flex items-center gap-2 flex-wrap">
         <span id="myCoinsText" class="text-sm font-black px-3 py-1 rounded-xl bg-amber-400 text-slate-950">500 xu</span>
-        <button onclick="recoverMpWithExp()" class="text-xs font-bold px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white">
-          Hồi MP (-40 Linh khí)
+        <button onclick="recoverMpWithExp()" class="text-xs font-black px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-500 hover:brightness-110 text-white shadow active:scale-95 transition">
+          💧 Hồi MP (-40 Linh khí)
         </button>
-        <button onclick="openAvatarModal()" class="text-xs font-bold px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300">
-          Đổi Đạo Bào
+        <button onclick="openAvatarModal()" class="text-xs font-black px-3 py-1.5 rounded-xl bg-gradient-to-r from-slate-800 to-slate-700 hover:from-slate-700 hover:to-slate-600 border border-cyan-400/50 text-cyan-200 shadow active:scale-95 transition">
+          👘 Đổi Đạo Bào
         </button>
       </div>
     </div>
@@ -153,34 +153,34 @@
         <span class="font-black uppercase text-amber-300">👑 Quyền Admin Tiên Hồ:</span>
         <select id="blessTargetSelect" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-amber-500/40 text-white font-bold"></select>
       </div>
-      <button onclick="adminBlessExp()" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black shadow">
+      <button onclick="adminBlessExp()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:brightness-105 text-slate-950 font-black shadow active:scale-95 transition">
         ✨ Tiên đạo ban phước (+500 linh khí)
       </button>
     </section>
 
-    <!-- SÂN KHẤU HỒ TIÊN GIỚI ĐỘNG (CANVAS + 5 CHỖ QUANH HỒ + CÁ BAY LÊN) -->
+    <!-- SÂN KHẤU HỒ TIÊN GIỚI ĐỘNG (CANVAS + 5 CHỖ QUANH HỒ + ĐÀI PHI THĂNG + CÁ NHẢY LÊN) -->
     <section class="anim-pond-glow relative rounded-3xl border-2 border-cyan-400/40 bg-gradient-to-b from-indigo-950/90 via-cyan-950/90 to-slate-950 p-3.5 sm:p-4 space-y-3 overflow-hidden">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-sm sm:text-base font-black uppercase text-cyan-200">🪷 Hồ Tiên Giới Động — 5 Vị Trí Câu, Cá Bơi & Độ Kiếp</h2>
+          <h2 class="text-sm sm:text-base font-black uppercase text-cyan-200">🪷 Hồ Tiên Giới Động — 5 Chỗ Ngồi Quanh Hồ & Đài Phi Thăng</h2>
           <p id="tribulationStatusText" class="text-[11px] text-cyan-100/80">
-            Mặt hồ linh khí dạt dào • Độ kiếp: 40% thành công, 40% trừ 400 linh khí, 20% thân tử đạo tiêu
+            Đài Phi Thăng trung tâm hồ • Độ kiếp: 40% thành công, 40% thất bại trừ 400 linh khí, 20% thân tử đạo tiêu
           </p>
         </div>
         <button id="castBtn" onclick="castLine()"
-          class="px-5 py-2.5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs shadow-lg active:scale-95 transition disabled:opacity-40">
+          class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 hover:brightness-105 text-slate-950 font-black text-xs shadow-lg active:scale-95 transition disabled:opacity-40">
           🎣 QUĂNG CẦN CÂU (5s BỎ GIỎ)
         </button>
       </div>
 
-      <!-- Khung Canvas toàn cảnh bờ hồ, đường đá, mặt nước, cá bơi, sét độ kiếp & chiêu thức -->
-      <div class="relative rounded-2xl overflow-hidden border-2 border-cyan-300/35 bg-slate-950 shadow-inner">
-        <canvas id="immortalPondCanvas" width="1120" height="390" class="w-full h-[265px] sm:h-[365px] block"></canvas>
+      <!-- Khung Canvas hồ tiên giới lát ván/đá, cá bơi, sét độ kiếp, chiêu thức & cá nhảy lên -->
+      <div class="relative rounded-2xl overflow-hidden border-2 border-amber-400/35 bg-slate-950 shadow-inner">
+        <canvas id="immortalPondCanvas" width="1120" height="390" class="w-full h-[270px] sm:h-[365px] block"></canvas>
 
-        <!-- Dòng thông báo cá câu được nhanh ngay trên khung hồ -->
+        <!-- Dòng thông báo câu cá nhanh -->
         <div id="pondCatchFeed" class="absolute top-2.5 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none"></div>
 
-        <!-- Lớp cá đang bay lên trên mặt hồ -->
+        <!-- Lớp cá nhảy lên trên mặt hồ -->
         <div id="pondCatchesOverlay" class="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-center gap-2 pointer-events-none"></div>
       </div>
 
@@ -196,18 +196,18 @@
       <div id="activeCatchesList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
     </section>
 
-    <!-- QUYẾT CHIẾN THUẦN PK: "TA CHỊU HẾT NỔI RỒI" -> "TA MUỐN GIẾT NGƯƠI" -->
-    <section class="bg-gradient-to-r from-rose-950/75 via-slate-900 to-purple-950/75 border border-rose-500/45 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+    <!-- TU TIÊN ĐÀI QUYẾT CHIẾN THUẦN PK: "TA CHỊU HẾT NỔI RỒI" -> "TA MUỐN GIẾT NGƯƠI" -->
+    <section class="relative overflow-hidden bg-gradient-to-r from-rose-950/85 via-slate-900 to-purple-950/85 border-2 border-amber-400/50 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-xl">
       <div>
-        <div class="font-black uppercase text-rose-300">🔥 Ta Chịu Hết Nổi Rồi — Quyết Chiến Thuần PK</div>
+        <div class="font-black uppercase text-amber-300">🏛️ Tu Tiên Đài — Ta Chịu Hết Nổi Rồi (Quyết Chiến Thuần PK)</div>
         <div id="pkEligibilityText" class="text-[11px] text-slate-300 mt-0.5">
-          Mở khi bạn cấp thấp hơn và bị đối thủ cấp cao hơn cướp trên 5 con cá. Bỏ giới hạn cấp công pháp & loại bỏ kim thân; người thua bị trừ 1 cấp.
+          Mở khi cấp thấp hơn bị đối thủ cấp cao hơn cướp từ 2 con cá trở lên. Bỏ giới hạn cấp công pháp & loại bỏ kim thân; người thua bị trừ 1 cấp.
         </div>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
-        <select id="pkTargetSelect" onchange="updatePkButtonState()" class="px-2.5 py-2 rounded-xl bg-slate-950 border border-rose-500/50 text-white font-bold"></select>
+        <select id="pkTargetSelect" onchange="updatePkButtonState()" class="px-2.5 py-2 rounded-xl bg-slate-950 border border-amber-400/50 text-white font-bold"></select>
         <button id="killRivalBtn" onclick="challengeKillRival()" disabled
-          class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black shadow disabled:opacity-35 transition">
+          class="px-4 py-2 rounded-xl bg-gradient-to-r from-rose-600 via-red-500 to-amber-500 hover:brightness-110 text-white font-black shadow-lg active:scale-95 disabled:opacity-35 transition">
           ⚔️ Ta muốn giết ngươi
         </button>
       </div>
@@ -219,18 +219,18 @@
         <div>
           <h2 class="text-sm font-black uppercase text-rose-300">⚔️ Công Pháp Tu Tiên Đầy Đủ (10 Chiêu Tấn Công + 1 Phòng Ngự)</h2>
           <p class="text-[11px] text-slate-400">
-            Gồm 4 chiêu hiếm không cần cấp: <b>Càn khôn đại na di</b>, <b>Thiên hoả tam huyền biến</b>, <b>Xuân thu thiền</b>, <b>Đại lôi biến</b>. Đồ sát người chơi khác sẽ bị thiên đạo phản phệ trừ 1 cấp.
+            4 chiêu hiếm không cần cấp: <b>Càn khôn đại na di</b>, <b>Thiên hoả tam huyền biến</b>, <b>Xuân thu thiền</b>, <b>Đại lôi biến</b>. Đồ sát người chơi khác sẽ bị thiên đạo phản phệ trừ 1 cấp.
           </p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
           <div class="flex rounded-xl bg-slate-950 border border-slate-800 p-0.5 text-[11px] font-bold">
-            <button type="button" onclick="setTechFilter('all')" id="filterAllBtn" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white">Tất cả</button>
-            <button type="button" onclick="setTechFilter('rare4')" id="filterRare4Btn" class="px-2.5 py-1 rounded-lg text-slate-300">4 Chiêu hiếm</button>
-            <button type="button" onclick="setTechFilter('learned')" id="filterLearnedBtn" class="px-2.5 py-1 rounded-lg text-slate-300">Đã học</button>
+            <button type="button" onclick="setTechFilter('all')" id="filterAllBtn" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white transition">Tất cả</button>
+            <button type="button" onclick="setTechFilter('rare4')" id="filterRare4Btn" class="px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition">4 Chiêu hiếm</button>
+            <button type="button" onclick="setTechFilter('learned')" id="filterLearnedBtn" class="px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition">Đã học</button>
           </div>
           <select id="attackTargetSelect" class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white"></select>
           <button id="tuLaShieldBtn" onclick="activateTuLaKimThan()"
-            class="px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-xs shadow disabled:opacity-40">
+            class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:brightness-110 text-white font-black text-xs shadow active:scale-95 transition disabled:opacity-40">
             🛡️ Bật Tu la kim thân (1 lần • -45 MP)
           </button>
         </div>
@@ -242,7 +242,7 @@
     <!-- DANH SÁCH 5 CHỖ CÂU -->
     <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
       <div class="flex items-center justify-between">
-        <h2 class="text-sm font-black uppercase text-cyan-300">🌊 5 Vị Trí Câu Quanh Hồ (+1%, +3%, +5%, +7%, +9%)</h2>
+        <h2 class="text-sm font-black uppercase text-cyan-300">🌊 5 Chỗ Ngồi Quanh Hồ (+1%, +3%, +5%, +7%, +9%)</h2>
         <span class="text-[11px] text-slate-400">Mỗi vị trí có hiệu ứng riêng • Tu vi cao hơn đẩy người yếu hơn</span>
       </div>
       <div id="dojoSpotsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs"></div>
