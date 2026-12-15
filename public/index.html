@@ -3,228 +3,132 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Xới Bầu Cua Thần Bài</title>
+  <title>Vạn Đạo Tiên Hồ — Game Câu Cá Tu Tiên</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="/socket.io/socket.io.js"></script>
   <style>
     body { user-select: none; -webkit-tap-highlight-color: transparent; font-family: system-ui, sans-serif; }
   </style>
 </head>
-<body class="bg-stone-950 text-amber-50 min-h-screen flex flex-col items-center p-3">
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center p-3">
 
-  <!-- MÀN HÌNH VÀO SỚI -->
-  <div id="joinModal" class="fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4">
-    <div class="bg-stone-900 border-2 border-amber-500/60 rounded-3xl p-6 w-full max-w-sm space-y-4 shadow-2xl">
-      <div class="flex justify-center">
-        <svg class="w-14 h-14 text-amber-400" viewBox="0 0 64 64" fill="none">
-          <rect x="8" y="8" width="48" height="48" rx="12" fill="#292524" stroke="currentColor" stroke-width="3"/>
-          <circle cx="22" cy="22" r="4" fill="currentColor"/>
-          <circle cx="42" cy="22" r="4" fill="currentColor"/>
-          <circle cx="32" cy="32" r="4.5" fill="#f59e0b"/>
-          <circle cx="22" cy="42" r="4" fill="currentColor"/>
-          <circle cx="42" cy="42" r="4" fill="currentColor"/>
-        </svg>
+  <!-- MÀN HÌNH TẠO AVATAR & NHẬP MÔN -->
+  <div id="avatarModal" class="fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-cyan-500/50 rounded-3xl p-5 w-full max-w-md space-y-4 shadow-2xl">
+      <h1 class="text-xl font-black text-center text-cyan-300">🎣 VẠN ĐẠO TIÊN HỒ</h1>
+      <p class="text-xs text-center text-slate-300">Tùy chỉnh Avatar, chọn 4 bộ y phục theo giới tính & bắt đầu câu cá tu luyện</p>
+
+      <div class="flex items-center justify-center gap-4 bg-slate-950/70 p-3 rounded-2xl border border-slate-800">
+        <div id="previewAvatarBox"></div>
+        <div class="space-y-2 text-xs flex-1">
+          <div>
+            <label class="text-slate-400 font-bold">Đạo hiệu</label>
+            <input id="nameInput" type="text" maxlength="14" placeholder="Ví dụ: Vô Danh Kiếm Tiên..."
+              class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold focus:outline-none focus:border-cyan-400" />
+          </div>
+          <div class="flex gap-2">
+            <select id="genderSelect" onchange="syncOutfitOptions()" class="flex-1 px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 font-bold">
+              <option value="male">Nam</option>
+              <option value="female">Nữ</option>
+            </select>
+            <input id="hairColorInput" type="color" value="#1e293b" onchange="updatePreviewAvatar()" class="w-11 h-9 rounded-xl bg-slate-800 border border-slate-700 cursor-pointer" />
+          </div>
+          <div>
+            <label class="text-slate-400 font-bold">Y phục (4 mẫu theo giới tính)</label>
+            <select id="outfitSelect" onchange="updatePreviewAvatar()" class="w-full mt-1 px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 font-bold"></select>
+          </div>
+        </div>
       </div>
-      <h1 class="text-2xl font-black text-center text-amber-400">XỚI BẦU CUA</h1>
-      <p class="text-xs text-center text-stone-300">Mỗi người vào bàn nhận ngay <b class="text-amber-300">50.000 xu</b> • Mốc vinh danh Thần bài: <b class="text-amber-300">1.000.000 xu</b></p>
 
-      <div>
-        <label class="text-xs font-bold text-stone-400 uppercase">Tên của bạn</label>
-        <input id="nameInput" type="text" maxlength="14" placeholder="Ví dụ: Huy Nhà Cái..."
-          class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-stone-800 border border-stone-700 text-white font-bold focus:outline-none focus:border-amber-400" />
-      </div>
-
-      <label class="flex items-center gap-2.5 bg-amber-500/15 border border-amber-500/40 rounded-xl p-3 cursor-pointer">
-        <input id="wantDealerCheckbox" type="checkbox" checked class="w-4 h-4 accent-amber-400" />
-        <span class="text-xs font-bold text-amber-200">Tôi làm Nhà Cái (chế độ Auto/Thủ công, tỉ lệ, mức cược tối đa, duyệt +10K)</span>
-      </label>
-
-      <button onclick="joinTable()"
-        class="w-full py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-black text-sm shadow-lg active:scale-95 transition">
-        VÀO BÀN NGAY →
+      <button onclick="enterWorld()" class="w-full py-3 rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-sm shadow-lg transition">
+        BƯỚC VÀO TIÊN HỒ →
       </button>
     </div>
   </div>
 
-  <!-- HEADER SỐ DƯ & VAI TRÒ -->
-  <header class="w-full max-w-2xl flex flex-wrap items-center justify-between gap-2 bg-stone-900 border border-stone-800 rounded-2xl px-4 py-2.5 mb-3">
-    <div class="flex items-center gap-2 flex-wrap">
-      <span id="myRoleBadge" class="text-xs font-black px-2.5 py-1 rounded-full bg-stone-800 text-stone-200">Khách</span>
-      <span id="myFateBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-stone-800 border border-stone-700 text-stone-200">❓ Bí ẩn</span>
-      <span id="myStatusBadges" class="flex items-center gap-1"></span>
-      <span id="myCoinsText" class="text-sm font-black px-3 py-1 rounded-full bg-amber-400 text-stone-950">50.000 xu</span>
+  <!-- THANH TRẠNG THÁI TU SĨ -->
+  <header class="w-full max-w-4xl flex flex-wrap items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-2xl px-4 py-2.5 mb-3">
+    <div class="flex items-center gap-3">
+      <div id="headerAvatarBox"></div>
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="myNameText" class="font-black text-sm text-white">Tu Sĩ</span>
+          <span id="myRealmBadge" class="text-xs font-black px-2.5 py-0.5 rounded-full bg-purple-500/20 border border-purple-400 text-purple-200">Luyện khí</span>
+          <span id="myPowerBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-800 text-cyan-300">Lực: 10</span>
+        </div>
+        <div class="text-[11px] text-slate-400 mt-0.5">
+          Linh khí / EXP: <b id="myExpText" class="text-emerald-300">0</b> • Cá đã câu: <b id="myFishCountText" class="text-amber-200">0</b>
+        </div>
+      </div>
     </div>
     <div class="flex items-center gap-2">
-      <button id="refillBtn" onclick="requestRefill()"
-        class="text-xs font-bold px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-amber-300 border border-amber-500/30">
-        Xin +10K xu
-      </button>
-      <span id="refillStatusText" class="text-[11px] text-emerald-300"></span>
-      <button id="claimDealerBtn" onclick="claimDealer()"
-        class="hidden text-xs font-bold px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white">
-        Nhận làm Cái
+      <span id="myCoinsText" class="text-sm font-black px-3 py-1 rounded-xl bg-amber-400 text-slate-950">500 xu</span>
+      <button onclick="openAvatarModal()" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300">
+        Đổi Avatar / Y phục
       </button>
     </div>
   </header>
 
-  <main class="w-full max-w-2xl space-y-3">
+  <main class="w-full max-w-4xl space-y-3">
 
-    <!-- BẢNG VINH DANH THẦN BÀI (MỐC 1.000.000 XU) -->
-    <section class="bg-gradient-to-r from-amber-950/80 via-stone-900 to-amber-950/80 border border-amber-500/50 rounded-2xl p-3">
-      <div class="flex items-center justify-between mb-1.5">
-        <span class="text-xs font-black uppercase tracking-wider text-amber-300">👑 Bảng Xếp Hạng Thần Bài (Mốc 1.000.000 xu)</span>
-        <span class="text-[11px] text-amber-200/80">Thắng ván sau có Buff Thần bài x2 ô chọn</span>
+    <!-- CỬA SỔ CƯỚP CÁ TRONG 5 GIÂY -->
+    <section id="stealAlertSection" class="hidden bg-rose-950/70 border-2 border-rose-500 rounded-2xl p-3 space-y-2 shadow-xl">
+      <div class="text-xs font-black uppercase tracking-wider text-rose-200">
+        ⚔️ CƠ HỘI CƯỚP CÁ TRONG 5 GIÂY — "Đạo hữu, vật này có cơ duyên với ta!"
       </div>
-      <div id="godLeaderboard" class="flex flex-wrap gap-2 text-xs">
-        <span class="text-stone-400 text-[11px]">Chưa có người chơi đạt mốc 1.000.000 xu.</span>
-      </div>
+      <div id="activeCatchesList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
     </section>
 
-    <!-- DANH SÁCH NGƯỜI CHƠI TRÊN BÀN -->
-    <section class="bg-stone-900/90 border border-stone-800 rounded-2xl p-3">
-      <div class="flex items-center justify-between mb-2">
-        <span class="text-xs font-black uppercase tracking-wider text-amber-300">👥 Người chơi trên bàn (<span id="playerCount">0</span>)</span>
-        <span id="roundTimerBadge" class="text-xs font-black px-3 py-0.5 rounded-full bg-emerald-600 text-white">AUTO • Đặt cược: 15s</span>
-      </div>
-      <div id="playersOnTable" class="grid grid-cols-1 gap-2 text-xs"></div>
-    </section>
-
-    <!-- CỬA HÀNG & TÚI ĐỒ VẬT PHẨM (DÙNG 1 LẦN TRONG LÚC ĐẶT CƯỢC) -->
-    <section id="shopSection" class="bg-stone-900/90 border border-stone-800 rounded-2xl p-3 space-y-2.5">
+    <!-- KHU VỰC CÂU CÁ & ĐẠO TRÀNG (1%, 4%, 9%) -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="text-xs font-black uppercase tracking-wider text-amber-300">🛒 Cửa Hàng & Túi Đồ (Dùng 1 lần khi đặt cược)</span>
-        <span id="shopLockHint" class="text-[11px] text-stone-400">Chỉ kích hoạt được trong thời gian đặt cược</span>
+        <div>
+          <h2 class="text-sm font-black uppercase text-cyan-300">🌊 Đạo Tràng Câu Cá (Cạnh Tranh Chỗ Ngồi)</h2>
+          <p class="text-[11px] text-slate-400">Tu vi cao hơn có thể đẩy người yếu hơn để giành đạo tràng có tỉ lệ câu cao hơn (+1%, +4%, +9%).</p>
+        </div>
+        <button id="castBtn" onclick="castLine()"
+          class="px-5 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg active:scale-95 transition">
+          🎣 QUĂNG CẦN CÂU (5s BỎ GIỎ)
+        </button>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 text-xs">
-        <label class="text-stone-300 font-bold">Mục tiêu phong ấn:</label>
-        <select id="sealTargetSelect" class="px-2.5 py-1.5 rounded-xl bg-stone-800 border border-stone-700 text-white font-bold"></select>
-        <label class="text-stone-300 font-bold ml-2">Ô cờ Buff Thần bài (x2):</label>
-        <select id="godCellSelect" onchange="selectGodCell(this.value)" class="px-2.5 py-1.5 rounded-xl bg-stone-800 border border-amber-500/40 text-amber-300 font-bold">
-          <option value="nai">🦌 NAI</option>
-          <option value="bau">🍐 BẦU</option>
-          <option value="ga">🐓 GÀ</option>
-          <option value="ca">🐟 CÁ</option>
-          <option value="cua">🦀 CUA</option>
-          <option value="tom">🦐 TÔM</option>
-        </select>
-      </div>
+      <div id="dojoSpotsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs"></div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-        <div class="bg-stone-800/90 border border-amber-500/30 rounded-xl p-2.5 space-y-1.5">
-          <div class="font-black text-amber-300">🔒 Bùa phong ấn • 25.000</div>
-          <div class="text-[11px] text-stone-300 leading-snug">Cấm buff, cấm gôm & mọi tính năng trừ đặt cược và debuff.</div>
-          <div class="flex items-center justify-between gap-1 pt-1">
-            <button id="buySealBtn" onclick="buyItem('seal_charm')" class="px-2 py-1 rounded-lg bg-amber-500 text-stone-950 font-black text-[11px] disabled:opacity-40">Mua</button>
-            <button id="useSealBtn" onclick="useSeal()" class="px-2 py-1 rounded-lg bg-rose-600 text-white font-black text-[11px] disabled:opacity-40">Dùng (<span id="cnt-seal">0</span>)</button>
-          </div>
-        </div>
-
-        <div class="bg-stone-800/90 border border-purple-500/40 rounded-xl p-2.5 space-y-1.5">
-          <div class="font-black text-purple-300">🎭 Mặt nạ đạo chích • 70.000</div>
-          <div class="text-[11px] text-stone-300 leading-snug">Trộm 25% số tiền đang cược trên bàn của người khác ngẫu nhiên.</div>
-          <div class="flex items-center justify-between gap-1 pt-1">
-            <button id="buyThiefBtn" onclick="buyItem('thief_mask')" class="px-2 py-1 rounded-lg bg-amber-500 text-stone-950 font-black text-[11px] disabled:opacity-40">Mua</button>
-            <button id="useThiefBtn" onclick="useItem('thief_mask')" class="px-2 py-1 rounded-lg bg-purple-600 text-white font-black text-[11px] disabled:opacity-40">Dùng (<span id="cnt-thief">0</span>)</button>
-          </div>
-        </div>
-
-        <div class="bg-stone-800/90 border border-sky-500/40 rounded-xl p-2.5 space-y-1.5">
-          <div class="font-black text-sky-300">🛡️ Bùa hộ đạo • 90.000</div>
-          <div class="text-[11px] text-stone-300 leading-snug">Bảo vệ không bị tấn công bởi bất kỳ vật phẩm nào.</div>
-          <div class="flex items-center justify-between gap-1 pt-1">
-            <button id="buyWardBtn" onclick="buyItem('ward_charm')" class="px-2 py-1 rounded-lg bg-amber-500 text-stone-950 font-black text-[11px] disabled:opacity-40">Mua</button>
-            <button id="useWardBtn" onclick="useItem('ward_charm')" class="px-2 py-1 rounded-lg bg-sky-600 text-white font-black text-[11px] disabled:opacity-40">Dùng (<span id="cnt-ward">0</span>)</button>
-          </div>
-        </div>
+      <div id="lastCatchBanner" class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 text-xs text-amber-200">
+        Chưa kéo được cá nào trong phiên này.
       </div>
     </section>
 
-    <!-- BẢNG ĐIỀU KHIỂN ADMIN / NHÀ CÁI -->
-    <section id="dealerPanel" class="hidden bg-amber-950/50 border-2 border-amber-500/60 rounded-2xl p-3.5 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="text-xs font-black uppercase text-amber-300">👑 Bảng Admin Nhà Cái</span>
-        <div class="flex flex-wrap gap-2">
-          <button id="toggleModeBtn" onclick="toggleOpenMode()"
-            class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-black text-xs shadow">
-            Chế độ: AUTO
-          </button>
-          <button onclick="randomizeAllFates()"
-            class="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-xs shadow">
-            ✨ Quay ngẫu nhiên cả bàn
-          </button>
-          <button id="openDiceBtn" onclick="openDice()"
-            class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs shadow">
-            🎲 MỞ BÁT
-          </button>
-          <button id="newRoundBtn" onclick="newRound()"
-            class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow">
-            🔄 VÁN MỚI
-          </button>
-        </div>
+    <!-- 5 LOẠI CẦN CÂU -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-black uppercase text-amber-300">🪄 Pháp Khí Cần Câu (Tăng Tỉ Lệ Câu)</h2>
+        <span class="text-[11px] text-slate-400">Cần càng cao cấp, tỉ lệ cá hiếm & Jackpot càng lớn</span>
       </div>
-
-      <!-- HÀNG CHỜ ADMIN DUYỆT +10.000 XU -->
-      <div class="bg-stone-900/90 rounded-xl p-2.5 border border-amber-500/30 space-y-2">
-        <div class="text-xs font-bold text-amber-200">📩 Yêu cầu nạp +10.000 xu chờ duyệt:</div>
-        <div id="pendingRefillsList" class="text-xs text-stone-400">Không có yêu cầu nào đang chờ.</div>
-      </div>
-
-      <!-- CẤU HÌNH MỨC CƯỢC TỐI ĐA & TỈ LỆ -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-        <div class="bg-stone-900/80 rounded-xl p-2.5 border border-stone-800 space-y-2">
-          <div>
-            <label class="block font-bold text-stone-300 mb-1">Mức cược tối đa / ô (xu)</label>
-            <input id="maxBetInput" type="number" step="1000" min="100" max="500000000" value="500000"
-              class="w-full px-2.5 py-1.5 rounded-lg bg-stone-800 border border-stone-700 text-amber-300 font-black" />
-          </div>
-          <div>
-            <label class="block font-bold text-stone-300 mb-1">Hệ số trả thưởng thắng (vd: 1, 1.5, 2)</label>
-            <div class="flex items-center gap-2">
-              <input id="payoutMultiplierInput" type="number" step="0.1" min="0.1" max="50" value="1"
-                class="w-24 px-2.5 py-1.5 rounded-lg bg-stone-800 border border-stone-700 text-amber-300 font-black" />
-              <button onclick="saveOdds()" class="px-3 py-1.5 rounded-lg bg-amber-500 text-stone-950 font-black">Lưu cài đặt</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="bg-stone-900/80 rounded-xl p-2.5 border border-stone-800">
-          <div class="font-bold text-stone-300 mb-1.5">Tỉ lệ xuất hiện từng mặt (mặc định 100)</div>
-          <div class="grid grid-cols-3 gap-1.5" id="weightInputs"></div>
-        </div>
-      </div>
+      <div id="rodsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs"></div>
     </section>
 
-    <!-- KHU VỰC XÚC XẮC & TỈ LỆ HIỆN TẠI -->
-    <section class="bg-stone-900 border border-stone-800 rounded-2xl p-4 text-center space-y-2">
-      <div id="diceRow" class="flex items-center justify-center gap-3 py-1 min-h-[68px]"></div>
-      <div id="diceCaption" class="text-xs font-bold text-amber-300">Đang nhận cược...</div>
-      <div id="currentOddsInfo" class="text-[11px] text-stone-400">Hệ số thắng: 1x • Cược tối đa/ô: 500.000 xu • Mốc Thần bài: 1.000.000 xu</div>
-      <div id="roundSummaryBox" class="text-xs text-emerald-300 space-y-1 pt-1"></div>
-      <div id="actionLogsBox" class="text-[11px] text-amber-200/90 bg-stone-950/70 rounded-xl p-2 text-left space-y-1 border border-stone-800/80"></div>
-    </section>
+    <!-- CẢNH GIỚI TU LUYỆN (15 CẤP) & NHẬT KÝ TIÊN HỒ -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+        <div class="text-xs font-black uppercase text-purple-300">🧘 Hệ Thống 15 Cảnh Giới Tu Luyện</div>
+        <div id="realmsList" class="max-h-48 overflow-y-auto space-y-1 text-[11px] pr-1"></div>
+      </section>
 
-    <!-- MINH HỌA TIỀN VIỆT NAM -->
-    <div id="vnBanknotesStrip" class="flex flex-wrap items-center justify-center gap-2"></div>
-
-    <!-- MẪU TIỀN CƯỢC: 250, 500, 1000, 5000, 10.000 & THEO CƯỢC TẤT CẢ -->
-    <div class="flex flex-wrap items-center justify-center gap-2">
-      <button onclick="selectChip(250)" class="chip-btn px-3 py-1.5 rounded-xl bg-stone-800 border border-stone-700 text-xs font-black">250</button>
-      <button onclick="selectChip(500)" class="chip-btn px-3 py-1.5 rounded-xl bg-stone-800 border border-stone-700 text-xs font-black ring-2 ring-amber-400">500</button>
-      <button onclick="selectChip(1000)" class="chip-btn px-3 py-1.5 rounded-xl bg-stone-800 border border-stone-700 text-xs font-black">1.000</button>
-      <button onclick="selectChip(5000)" class="chip-btn px-3 py-1.5 rounded-xl bg-stone-800 border border-stone-700 text-xs font-black">5.000</button>
-      <button onclick="selectChip(10000)" class="chip-btn px-3 py-1.5 rounded-xl bg-stone-800 border border-stone-700 text-xs font-black">10.000</button>
-      <button id="followAllBtn" onclick="followAllBets()"
-        class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow disabled:opacity-45">
-        🤝 Theo cược tất cả
-      </button>
-      <button onclick="clearMyBets()" class="px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-rose-900/60 border border-stone-700 text-xs font-bold text-rose-300">
-        Xóa cược
-      </button>
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+        <div class="text-xs font-black uppercase text-emerald-300">📜 Thiên Cơ & Tranh Đoạt</div>
+        <div id="worldLogsBox" class="max-h-48 overflow-y-auto space-y-1 text-[11px] text-slate-300 pr-1"></div>
+      </section>
     </div>
 
-    <!-- BÀN 6 Ô BẦU CUA -->
-    <section id="boardGrid" class="grid grid-cols-3 gap-2.5"></section>
+    <!-- SỔ TAY 30 LOẠI CÁ (100 -> JACKPOT 100.000, 50% -> 0.01%) -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-black uppercase text-cyan-300">📖 30 Loại Cá Tiên Hồ (100 xu → Jackpot 100.000 xu)</h2>
+        <span class="text-[11px] text-slate-400">Tỉ lệ gốc: 50% xuống 0,01%</span>
+      </div>
+      <div id="fish30Grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 text-[11px]"></div>
+    </section>
 
   </main>
 
