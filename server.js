@@ -612,4 +612,66 @@ io.on('connection', (socket) => {
       const wantAdd = targetBetsByCell[item] || 0;
       const curCellBet = p.bets[item] || 0;
       const roomUnderMax = Math.max(0, oddsConfig.maxBetPerCell - curCellBet);
-      const actualAdd = Math.min(wantAdd
+      const actualAdd = Math.min(wantAdd, roomUnderMax);
+      if (actualAdd > 0) totalNeeded += actualAdd;
+    }
+
+    if (totalNeeded <= 0 || p.coins < totalNeeded) return;
+
+    for (const item of ITEMS) {
+      const wantAdd = targetBetsByCell[item] || 0;
+      const curCellBet = p.bets[item] || 0;
+      const roomUnderMax = Math.max(0, oddsConfig.maxBetPerCell - curCellBet);
+      const actualAdd = Math.min(wantAdd, roomUnderMax);
+      if (actualAdd > 0) {
+        p.coins -= actualAdd;
+        p.bets[item] += actualAdd;
+      }
+    }
+
+    pushLog(`🤝 ${p.name} đã theo cược toàn bàn (${totalNeeded.toLocaleString('vi-VN')} xu)!`);
+    broadcastState();
+  });
+
+  socket.on('clearMyBets', () => {
+    const p = players[socket.id];
+    if (!p || roundState.status !== 'BETTING') return;
+    let refund = 0;
+    for (const item of ITEMS) {
+      refund += p.bets[item];
+      p.bets[item] = 0;
+    }
+    p.coins += refund;
+    broadcastState();
+  });
+
+  socket.on('openDice', () => {
+    if (socket.id !== dealerId || roundState.status !== 'BETTING') return;
+    settleOpenRound();
+    broadcastState();
+  });
+
+  socket.on('newRound', () => {
+    if (socket.id !== dealerId) return;
+    startNextRound();
+    broadcastState();
+  });
+
+  socket.on('disconnect', () => {
+    delete players[socket.id];
+    delete pendingRefills[socket.id];
+    if (dealerId === socket.id) {
+      const remaining = Object.keys(players);
+      dealerId = remaining.length > 0 ? remaining[0] : null;
+      if (dealerId && players[dealerId]) {
+        players[dealerId].isDealer = true;
+      }
+    }
+    broadcastState();
+  });
+});
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+  console.log(`Xới Bầu Cua chạy tại cổng ${PORT}`);
+});
