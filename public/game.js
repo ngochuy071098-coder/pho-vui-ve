@@ -26,6 +26,7 @@ const ROD_COLORS = {
 let myId = null;
 let latestState = null;
 let hasEntered = false;
+let lastBannerId = null;
 
 function fmt(n) {
   return Number(n || 0).toLocaleString('vi-VN');
@@ -36,7 +37,6 @@ function getOutfitObj(gender, outfitId) {
   return list.find(o => o.id === outfitId) || list[0];
 }
 
-// Hoạt ảnh tu sĩ ngồi câu + cần câu + gợn sóng nước
 function renderSeatedAnglerSvg(player, size = 76) {
   const outfit = getOutfitObj(player?.gender, player?.outfitId);
   const rodColor = ROD_COLORS[player?.rodId] || '#4ade80';
@@ -47,7 +47,6 @@ function renderSeatedAnglerSvg(player, size = 76) {
     <svg width="${size}" height="${size}" viewBox="0 0 80 80" class="shrink-0">
       <ellipse cx="42" cy="70" rx="28" ry="6" fill="#0ea5e9" fill-opacity="0.35" class="anim-ripple"/>
       <ellipse cx="42" cy="70" rx="18" ry="3.5" fill="#7dd3fc" fill-opacity="0.5" class="anim-ripple"/>
-      <!-- Tư thế ngồi câu -->
       <path d="M16 58 Q26 42 36 58 Z" fill="${outfit.color}" stroke="${outfit.trim}" stroke-width="1.5"/>
       <path d="M22 58 L38 62" stroke="${outfit.color}" stroke-width="6" stroke-linecap="round"/>
       <circle cx="28" cy="26" r="9.5" fill="#fde68a"/>
@@ -57,7 +56,6 @@ function renderSeatedAnglerSvg(player, size = 76) {
       }
       <circle cx="25" cy="26" r="1.4" fill="#0f172a"/>
       <circle cx="32" cy="26" r="1.4" fill="#0f172a"/>
-      <!-- Cần câu vươn ra mặt nước -->
       <g class="anim-rod-bob">
         <line x1="30" y1="44" x2="68" y2="18" stroke="${rodColor}" stroke-width="3" stroke-linecap="round"/>
         <line x1="68" y1="18" x2="68" y2="68" stroke="#e2e8f0" stroke-width="1.2" stroke-dasharray="3 2"/>
@@ -135,6 +133,25 @@ socket.on('entered', ({ id }) => {
   myId = id;
 });
 
+function adminBlessExp() {
+  const targetId = document.getElementById('blessTargetSelect')?.value;
+  if (!targetId) return;
+  socket.emit('adminBlessExp', targetId);
+}
+
+function recoverMpWithExp() {
+  socket.emit('recoverMpWithExp');
+}
+
+function toggleTuLaKimThan() {
+  socket.emit('toggleTuLaKimThan');
+}
+
+function castAttackTechnique(techId) {
+  const targetId = document.getElementById('attackTargetSelect')?.value || null;
+  socket.emit('castAttackTechnique', { techId, targetId });
+}
+
 function buyOrEquipRod(rodId) {
   socket.emit('buyOrEquipRod', rodId);
 }
@@ -151,6 +168,24 @@ function stealCatch(catchId) {
   socket.emit('stealCatch', catchId);
 }
 
+function renderSkillBanner(banner) {
+  const overlay = document.getElementById('skillBannerOverlay');
+  const box = document.getElementById('skillBannerBox');
+  if (!banner) {
+    overlay.classList.add('hidden');
+    lastBannerId = null;
+    return;
+  }
+  overlay.classList.remove('hidden');
+  box.textContent = banner.text;
+  if (banner.id !== lastBannerId) {
+    lastBannerId = banner.id;
+    box.classList.remove('anim-skill-banner');
+    void box.offsetWidth;
+    box.classList.add('anim-skill-banner');
+  }
+}
+
 function renderAll(state) {
   latestState = state;
   const playersMap = state.players || {};
@@ -160,22 +195,116 @@ function renderAll(state) {
   const realms = catalog.realms || [];
   const rods = catalog.rods || [];
   const dojos = catalog.dojos || [];
+  const techniques = catalog.techniques || [];
   const fishList = catalog.fishList || [];
   const activeCatches = state.activeCatches || [];
 
-  // Header
+  renderSkillBanner(state.skillEffectBanner);
+
+  // Header & thanh HP / MP
   if (me) {
     const outfitObj = getOutfitObj(me.gender, me.outfitId);
     document.getElementById('headerAvatarBox').innerHTML = renderAvatarBadgeSvg(me.gender, me.outfitId, me.hairColor, 46);
     document.getElementById('myNameText').textContent = `${me.name} • ${outfitObj.label}`;
+    document.getElementById('myLevelBadge').textContent = `Cấp ${me.level || 1}`;
     document.getElementById('myRealmBadge').textContent = me.realmName;
     document.getElementById('myPowerBadge').textContent = `Lực: ${me.powerScore}`;
     document.getElementById('myExpText').textContent = fmt(me.exp);
     document.getElementById('myFishCountText').textContent = fmt(me.fishCount);
     document.getElementById('myCoinsText').textContent = `${fmt(me.coins)} xu`;
+
+    const hpPct = Math.max(0, Math.min(100, Math.round(((me.hp || 0) / Math.max(1, me.maxHp || 200)) * 100)));
+    const mpPct = Math.max(0, Math.min(100, Math.round(((me.mp || 0) / Math.max(1, me.maxMp || 100)) * 100)));
+    document.getElementById('myHpText').textContent = `${fmt(me.hp)} / ${fmt(me.maxHp)}`;
+    document.getElementById('myMpText').textContent = `${fmt(me.mp)} / ${fmt(me.maxMp)}`;
+    document.getElementById('myHpBar').style.width = `${hpPct}%`;
+    document.getElementById('myMpBar').style.width = `${mpPct}%`;
   }
 
-  // Sân khấu hoạt ảnh ngồi câu + cá bay lên trên 3 đạo tràng
+  // Bảng Admin: Tiên đạo ban phước (+500 linh khí)
+  const adminPanel = document.getElementById('adminPanel');
+  const blessSelect = document.getElementById('blessTargetSelect');
+  if (me && me.isAdmin) {
+    adminPanel.classList.remove('hidden');
+    const prevBless = blessSelect.value;
+    blessSelect.innerHTML = playerList
+      .map(p => `<option value="${p.id}">${p.name} (Cấp ${p.level} • ${fmt(p.exp)} linh khí)</option>`)
+      .join('');
+    if (prevBless && playersMap[prevBless]) blessSelect.value = prevBless;
+  } else {
+    adminPanel.classList.add('hidden');
+  }
+
+  // Mục tiêu tung công pháp
+  const attackSelect = document.getElementById('attackTargetSelect');
+  const prevTarget = attackSelect.value;
+  const otherPlayers = playerList.filter(p => p.id !== myId);
+  attackSelect.innerHTML = otherPlayers.length > 0
+    ? otherPlayers.map(p => `<option value="${p.id}">Mục tiêu: ${p.name} (HP ${fmt(p.hp)})</option>`).join('')
+    : '<option value="">Tụ lực xung quanh</option>';
+  if (prevTarget && otherPlayers.some(p => p.id === prevTarget)) attackSelect.value = prevTarget;
+
+  // Nút bật/tắt Tu la kim thân
+  const shieldBtn = document.getElementById('tuLaShieldBtn');
+  if (me?.tuLaKimThanActive) {
+    shieldBtn.textContent = '🛡️ Tu la kim thân: ĐANG BẬT (-35 MP)';
+    shieldBtn.className = 'px-3.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs shadow';
+  } else {
+    shieldBtn.textContent = '🛡️ Tu la kim thân: TẮT (-35 MP)';
+    shieldBtn.className = 'px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-xs shadow';
+  }
+
+  // Danh sách 6 công pháp tấn công + 1 công pháp phòng ngự
+  const attackTechs = techniques.filter(t => t.type === 'ATTACK');
+  const defenseTechs = techniques.filter(t => t.type === 'DEFENSE');
+
+  document.getElementById('techniquesGrid').innerHTML = [
+    ...attackTechs.map(t => {
+      const learned = me?.learnedTechs?.includes(t.id);
+      const enoughLevel = (me?.level || 1) >= t.minLevel;
+      const enoughMp = (me?.mp || 0) >= t.mpCost;
+      const canCast = Boolean(me && learned && enoughLevel && enoughMp);
+
+      return `
+        <div class="bg-slate-950/80 border ${learned ? 'border-rose-500/50' : 'border-slate-800'} rounded-2xl p-3 flex flex-col justify-between space-y-2">
+          <div>
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-black text-rose-300">${t.name}</span>
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-black text-[10px]">Cấp ${t.minLevel}+</span>
+            </div>
+            <div class="text-[11px] text-slate-300 mt-1">Uy lực: <b class="text-rose-400">${t.damage}</b> • Tiêu hao: <b class="text-sky-300">${t.mpCost} MP</b></div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Câu rơi: ${t.dropChance}% • ${learned ? '<span class="text-emerald-300">Đã học</span>' : '<span class="text-slate-500">Chưa câu được</span>'}</div>
+          </div>
+          <button onclick="castAttackTechnique('${t.id}')" ${canCast ? '' : 'disabled'}
+            class="w-full py-1.5 rounded-xl font-black text-[11px] bg-rose-600 hover:bg-rose-500 text-white disabled:opacity-35">
+            ${!learned ? 'Chưa có công pháp' : (!enoughLevel ? `Cần cấp ${t.minLevel}` : (!enoughMp ? 'Thiếu linh lực' : `Tung ${t.name}`))}
+          </button>
+        </div>
+      `;
+    }),
+    ...defenseTechs.map(t => {
+      const learned = me?.learnedTechs?.includes(t.id);
+      const enoughLevel = (me?.level || 1) >= t.minLevel;
+      return `
+        <div class="bg-slate-950/80 border border-purple-500/50 rounded-2xl p-3 flex flex-col justify-between space-y-2">
+          <div>
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-black text-purple-300">🛡️ ${t.name} (Phòng ngự)</span>
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-black text-[10px]">Cấp ${t.minLevel}+</span>
+            </div>
+            <div class="text-[11px] text-slate-300 mt-1">Chống mọi đòn tấn công • Bật/Tắt: <b class="text-sky-300">${t.mpToggleCost} MP</b></div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Câu rơi: ${t.dropChance}% • ${learned ? '<span class="text-emerald-300">Đã học</span>' : '<span class="text-slate-500">Chưa câu được</span>'}</div>
+          </div>
+          <button onclick="toggleTuLaKimThan()" ${me && learned && enoughLevel ? '' : 'disabled'}
+            class="w-full py-1.5 rounded-xl font-black text-[11px] bg-purple-600 hover:bg-purple-500 text-white disabled:opacity-35">
+            ${me?.tuLaKimThanActive ? 'Tắt Tu la kim thân' : 'Bật Tu la kim thân'}
+          </button>
+        </div>
+      `;
+    })
+  ].join('');
+
+  // Sân khấu hoạt ảnh ngồi câu + cá bay lên
   const stageGrid = document.getElementById('fishingStageGrid');
   stageGrid.innerHTML = dojos.map(d => {
     const holder = playerList.find(p => p.dojoSpot === d.id);
@@ -200,6 +329,7 @@ function renderAll(state) {
         } rounded-2xl px-2.5 py-1.5 shadow-lg">
           <span class="text-3xl leading-none">${catchItem.fish.icon}</span>
           <span class="text-[10px] font-black text-amber-300 mt-0.5 truncate max-w-[115px]">${catchItem.fish.name}</span>
+          ${catchItem.droppedTech ? `<span class="text-[9px] font-black text-purple-300">+ ${catchItem.droppedTech.name}</span>` : ''}
           <span class="text-[9px] font-bold text-rose-300">Bỏ giỏ sau ${catchItem.secondsLeft}s</span>
         </div>
       `
@@ -207,21 +337,22 @@ function renderAll(state) {
         <div class="text-[10px] text-cyan-200/70 bg-slate-950/50 border border-slate-800 rounded-xl px-2 py-1 text-center">
           <div>${rodObj ? rodObj.name : 'Thanh Trúc Câu'}</div>
           <div class="text-slate-400">${outfitObj.label}</div>
+          <div class="text-rose-300 font-bold mt-0.5">HP ${fmt(holder.hp)} • MP ${fmt(holder.mp)}</div>
         </div>
       `;
 
     return `
-      <div class="bg-slate-950/75 border ${holder.id === myId ? 'border-cyan-400' : 'border-slate-800'} rounded-2xl p-2.5 flex flex-col justify-between min-h-[146px]">
+      <div class="bg-slate-950/75 border ${holder.tuLaKimThanActive ? 'border-purple-400' : (holder.id === myId ? 'border-cyan-400' : 'border-slate-800')} rounded-2xl p-2.5 flex flex-col justify-between min-h-[146px]">
         <div class="flex items-center justify-between text-[10px] font-black">
           <span class="text-cyan-300 truncate">${d.name}</span>
-          <span class="text-purple-300 shrink-0">${holder.realmName}</span>
+          <span class="text-purple-300 shrink-0">Cấp ${holder.level} • ${holder.realmName}</span>
         </div>
         <div class="flex items-center justify-between gap-1 my-1">
           ${renderSeatedAnglerSvg(holder, 74)}
           ${flyingFishHtml}
         </div>
         <div class="flex items-center justify-between text-[11px]">
-          <span class="font-bold text-white truncate">${holder.name} ${holder.id === myId ? '<span class="text-cyan-300">(Bạn)</span>' : ''}</span>
+          <span class="font-bold text-white truncate">${holder.isAdmin ? '👑 ' : ''}${holder.name} ${holder.tuLaKimThanActive ? '🛡️' : ''}</span>
           <span class="font-black text-amber-300 shrink-0">${fmt(holder.coins)} xu</span>
         </div>
       </div>
@@ -234,7 +365,9 @@ function renderAll(state) {
   if (stealTargets.length > 0 && me) {
     stealSection.classList.remove('hidden');
     document.getElementById('activeCatchesList').innerHTML = stealTargets.map(c => {
-      const canSteal = me.powerScore >= c.ownerPower;
+      const ownerObj = playersMap[c.ownerId];
+      const ownerShielded = Boolean(ownerObj?.tuLaKimThanActive);
+      const canSteal = me.powerScore >= c.ownerPower && !ownerShielded;
       return `
         <div class="flex items-center justify-between gap-2 bg-slate-900/95 border border-rose-500/50 rounded-xl p-2.5">
           <div class="flex items-center gap-2">
@@ -246,7 +379,7 @@ function renderAll(state) {
           </div>
           <button onclick="stealCatch('${c.catchId}')" ${canSteal ? '' : 'disabled'}
             class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-[11px] shrink-0 disabled:opacity-40">
-            Đạo hữu, vật này có cơ duyên với ta!
+            ${ownerShielded ? 'Kim thân hộ thể' : 'Đạo hữu, vật này có cơ duyên với ta!'}
           </button>
         </div>
       `;
@@ -319,7 +452,7 @@ function renderAll(state) {
       <div class="flex items-center justify-between px-2.5 py-1 rounded-lg ${
         isCurrent ? 'bg-purple-600/30 border border-purple-400 text-white font-black' : (reached ? 'bg-slate-800/80 text-emerald-300' : 'bg-slate-950/60 text-slate-500')
       }">
-        <span>${i + 1}. ${r.name}</span>
+        <span>Cấp ${i + 1}. ${r.name}</span>
         <span>${fmt(r.expReq)} linh khí</span>
       </div>
     `;
